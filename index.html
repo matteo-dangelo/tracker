@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://firestore.googleapis.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
@@ -195,6 +195,7 @@ textarea.in{padding:12px 16px;min-height:96px;font-size:13px;font-family:ui-mono
 .pal[aria-pressed=true]{border-color:var(--ink)}
 .sw{display:flex;height:36px;border-radius:12px;overflow:hidden}.sw i{flex:1}
 .status{font-size:14px;padding:12px 16px;border-radius:18px;background:var(--soft)}
+.rk{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:19px;font-weight:700;letter-spacing:.03em;line-height:1.7;padding:16px;border-radius:18px;border:2px solid var(--ink);text-align:center;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
 
 /* sheet, toast, chart */
 #sheet.open{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
@@ -702,7 +703,7 @@ function loadLocal() {
   for (const id of store.ids()) { if (!validId(id)) continue; const d = norm(id, store.get(id)); if (d) putDoc(id, d); }
 }
 function touch(id) {
-  const d = docRef(id); d.u = Date.now(); store.set(id, d); cloud.push(id);
+  const d = docRef(id); d.u = Date.now(); store.set(id, d); cloud.push(id); online.push(id);
   if (!askedPersist && !inClaude) { askedPersist = true; try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {} }   // ask the browser not to evict this data
 }
 
@@ -759,6 +760,202 @@ const cloud = {
   }
 };
 
+/* ---------- online copy: encrypted on this device, then kept in step between the devices that hold the key ---------- */
+const FB = { project: 'tracker-allenamento' };   // public name of the service, not a secret: what gives access is the key each person holds
+const SYNC = 'tracker:sync', FS = 'https://firestore.googleapis.com/v1/projects/' + FB.project + '/databases/(default)/documents/';
+const te = new TextEncoder(), td = new TextDecoder();
+const b64 = a => { a = new Uint8Array(a); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s); };
+const unb64 = s => { const t = atob(s), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; };
+const b64u = a => b64(a).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => unb64(String(s).replace(/-/g, '+').replace(/_/g, '/'));
+const fail = (code, more) => Object.assign(new Error(code), { code }, more || {});
+const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+
+/* a document as independent pieces, so that two devices can each change a different one and neither loses its work */
+const LISTS = { plan: 'sessions', diet: 'meals', habits: 'list' }, MAPS = ['weights', 'eaten', 'hab', 'day'], ROWS = ['workouts', 'acts'];
+const stable = v => v === null || typeof v !== 'object' ? JSON.stringify(v === undefined ? null : v) : Array.isArray(v) ? '[' + v.map(stable).join(',') + ']' : '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
+const hash53 = s => { let a = 0xdeadbeef ^ s.length, b = 0x41c6ce57 ^ s.length; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
+function toCells(id, d) {
+  const c = {};
+  if (id === 'settings') { for (const k of Object.keys(d)) if (k !== 'u') c['s/' + k] = d[k]; }
+  else if (id === 'live') c.w = d.w;
+  else if (LISTS[id]) { const l = d[LISTS[id]]; if (l.some(x => !x || !x.id)) c.all = l; else { c.order = l.map(x => x.id); for (const x of l) c['i/' + x.id] = x; } }
+  else { for (const f of MAPS) for (const k of Object.keys(d[f])) c[f + '/' + k] = d[f][k]; for (const f of ROWS) d[f].forEach((x, i) => { c[f + '#' + (x.id || 'n' + i)] = x; }); }
+  return c;
+}
+function fromCells(id, c) {
+  if (id === 'settings') { const o = {}; for (const k of Object.keys(c)) o[k.slice(2)] = c[k]; return o; }
+  if (id === 'live') return { w: c.w == null ? null : c.w };
+  if (LISTS[id]) {
+    if (c.all) return { [LISTS[id]]: c.all };
+    const seen = new Set(), l = [];
+    for (const i of (c.order || [])) if (c['i/' + i] && !seen.has(i)) { seen.add(i); l.push(c['i/' + i]); }
+    for (const k of Object.keys(c)) if (k.startsWith('i/') && !seen.has(k.slice(2))) l.push(c[k]);
+    return { [LISTS[id]]: l };
+  }
+  const o = { weights: {}, eaten: {}, hab: {}, day: {}, workouts: [], acts: [] };
+  for (const k of Object.keys(c)) { const p = k.indexOf('/'), q = k.indexOf('#'); if (p > 0 && (q < 0 || p < q)) { if (o[k.slice(0, p)]) o[k.slice(0, p)][k.slice(p + 1)] = c[k]; } else if (q > 0 && Array.isArray(o[k.slice(0, q)])) o[k.slice(0, q)].push(c[k]); }
+  return o;
+}
+const cellHashes = (id, d) => { const c = toCells(id, d), o = {}; for (const k of Object.keys(c)) o[k] = hash53(stable(c[k])); return o; };
+const sameMap = (a, b) => { const ka = Object.keys(a); return ka.length === Object.keys(b).length && ka.every(k => a[k] === b[k]); };
+function merge3(id, L, R, base) {       // L is here, R comes from the service (either may be missing); base holds the fingerprints of the pieces when the two last agreed
+  if (!L) return R; if (!R) return L;
+  const lc = toCells(id, L), rc = toCells(id, R), lh = cellHashes(id, L), rh = cellHashes(id, R), b = base || {}, late = L.u >= R.u ? lc : rc, out = {};
+  for (const k of new Set(Object.keys(lc).concat(Object.keys(rc)))) {
+    const src = lh[k] === rh[k] ? lc : lh[k] === b[k] ? rc : rh[k] === b[k] ? lc : late;   // untouched here: take theirs. Untouched there: keep ours. Changed on both sides: the document edited last
+    if (k in src) out[k] = src[k];
+  }
+  const d = fromCells(id, out); d.u = Math.max(L.u, R.u); return norm(id, d);
+}
+
+/* one key, made on this device and never sent anywhere. From it come the address of the space on the service, which cannot be guessed, and the key that encrypts the data */
+async function hkdf(secret, info, bits) { const k = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveBits']); return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: te.encode(info) }, k, bits || 256)); }
+const aesKey = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+async function seal(key, bytes, aad) { const iv = rnd(12), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(aad) }, key, bytes)), o = new Uint8Array(12 + ct.length); o.set(iv); o.set(ct, 12); return b64(o); }
+async function unseal(key, text, aad) { const a = unb64(text); return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: a.subarray(0, 12), additionalData: te.encode(aad) }, key, a.subarray(12))); }
+const KEY_ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';   // no I, L, O, U: letters that are misread when a key is copied by hand
+const keyText = raw => { let bits = '', s = ''; for (const x of raw) bits += x.toString(2).padStart(8, '0'); for (let i = 0; i < bits.length; i += 5) s += KEY_ABC[parseInt(bits.slice(i, i + 5), 2)]; return s.match(/.{1,4}/g).join('-'); };
+const keyBytes = text => { const t = String(text).toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, ''); if (t.length !== 32 || /[^0-9A-HJKMNP-TV-Z]/.test(t)) throw fail('key'); let bits = ''; for (const ch of t) bits += KEY_ABC.indexOf(ch).toString(2).padStart(5, '0'); const a = new Uint8Array(20); for (let i = 0; i < 20; i++) a[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2); return a; };
+async function keyParts(text) { const raw = keyBytes(text); return { key: keyText(raw), sid: b64u(await hkdf(raw, 'tracker space v1')).slice(0, 32), dk: b64(await hkdf(raw, 'tracker data v1')) }; }
+
+/* the service, spoken to directly and without any sign-in: one note that says the space exists, and one encrypted document per topic */
+async function call(url, o) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
+  let res; try { res = await fetch(url, { method: o.method || 'GET', headers: o.json ? { 'Content-Type': 'application/json' } : {}, body: o.json ? JSON.stringify(o.json) : undefined, signal: ctl.signal, cache: 'no-store', credentials: 'omit' }); } catch (e) { throw fail('net'); } finally { clearTimeout(t); }
+  let body = null; try { body = await res.json(); } catch (e) {}
+  return { ok: res.ok, status: res.status, body: body || {} };
+}
+const svcErr = r => { const e = (r.body && r.body.error) || {}; return fail(e.status || (r.status === 403 ? 'PERMISSION_DENIED' : r.status === 429 ? 'RESOURCE_EXHAUSTED' : 'svc'), { status: r.status }); };
+const fsEnc = o => ({ fields: Object.fromEntries(Object.keys(o).filter(k => o[k] != null).map(k => [k, { stringValue: String(o[k]) }])) });
+const fsDec = d => { const o = {}, f = (d && d.fields) || {}; for (const k of Object.keys(f)) o[k] = f[k].stringValue; return o; };
+const lostRace = r => r.status === 409 || r.status === 404 || /FAILED_PRECONDITION|ALREADY_EXISTS|NOT_FOUND|ABORTED/.test((r.body.error && r.body.error.status) || '');
+const ONLINE_MSG = {
+  net: 'Non riesco a raggiungere il servizio. Controlla la rete e riprova.', key: 'Questa chiave non è scritta bene: sono 32 caratteri, lettere e cifre.', nokey: 'Con questa chiave non trovo nessuna copia online. Controlla di averla scritta bene.',
+  PERMISSION_DENIED: 'Il servizio non accetta i dati da questo dispositivo: serve il codice d\'invito.', RESOURCE_EXHAUSTED: 'Il servizio ha raggiunto il limite di oggi: riprova domani.',
+  crypto: 'Questa copia online non si apre con la chiave di questo dispositivo.', invite: 'Questo codice d\'invito non è corretto.', gone: 'Questa copia online non esiste più, oppure la sua chiave è stata cambiata.'
+};
+const onlineMsg = e => ONLINE_MSG[e && e.code] || 'Qualcosa non ha funzionato. Riprova tra poco.';
+
+const online = {
+  state: 'off', late: false, err: '', busy: false, S: null, K: null, ids: {}, pending: new Set(), timer: 0, running: null, again: false, full: false,
+  can() { return !inClaude && /^https?:$/.test(location.protocol) && !!(window.crypto && crypto.subtle); },
+  proof() { try { return localStorage.getItem('tracker:ok') || ''; } catch (e) { return ''; } },   // what this device kept when the invitation code was typed: the service asks for it on every write, so the space is only for those who were invited
+  save() { try { if (this.S) localStorage.setItem(SYNC, JSON.stringify(this.S)); } catch (e) {} },
+  fs(method, path, json, query) { return call(FS + path + (query ? '?' + query : ''), { method, json }); },
+  async keys() {
+    if (!this.K) { const raw = unb64(this.S.dk); this.K = { enc: await aesKey(await hkdf(raw, 'tracker docs v1')), mac: await crypto.subtle.importKey('raw', await hkdf(raw, 'tracker ids v1'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']) }; this.ids = {}; }
+    return this.K;
+  },
+  async rid(name) { if (!this.ids[name]) { const K = await this.keys(); this.ids[name] = b64u(await crypto.subtle.sign('HMAC', K.mac, te.encode(name))).slice(0, 22); } return this.ids[name]; },   // the service never sees which month a document is
+  async there(sid) { const r = await this.fs('GET', 'spaces/' + sid); if (r.status === 404) return false; if (!r.ok) throw svcErr(r); return true; },
+  async list(sid) { const out = {}; let pt = ''; do { const r = await this.fs('GET', 'spaces/' + sid + '/docs', null, 'pageSize=300&mask.fieldPaths=v' + (pt ? '&pageToken=' + encodeURIComponent(pt) : '')); if (!r.ok) throw svcErr(r); for (const d of r.body.documents || []) out[d.name.split('/').pop()] = d.updateTime; pt = r.body.nextPageToken || ''; } while (pt); return out; },
+  async pull(rid) {
+    const sid = this.S.sid, r = await this.fs('GET', 'spaces/' + sid + '/docs/' + rid); if (r.status === 404) return null; if (!r.ok) throw svcErr(r);
+    let o; try { const K = await this.keys(); o = JSON.parse(td.decode(await unseal(K.enc, fsDec(r.body).c, sid + '/' + rid))); } catch (e) { throw fail('crypto'); }
+    return { n: o.n, d: o.d, t: r.body.updateTime };
+  },
+
+  push(id) { if (!this.S || this.state !== 'on') return; this.pending.add(id); this.flushSoon(2000); },
+  flushSoon(ms, full) { if (full) this.full = true; clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(), ms); },
+  sync(full) {
+    if (!this.S || this.state === 'gone') return Promise.resolve(false);
+    if (full) this.full = true;
+    if (this.running) { this.again = true; return this.running; }
+    this.running = (async () => {
+      const f = this.full; let ok = true; this.full = false; this.busy = true; refreshStatus();
+      try { await this.cycle(f); this.state = 'on'; this.late = false; this.err = ''; }
+      catch (e) {
+        ok = false; if (f) this.full = true;
+        if (e.code === 'net') { this.late = true; if (navigator.onLine !== false) this.flushSoon(60000); } else if (e.code === 'gone') { this.state = 'gone'; this.late = false; this.err = ''; } else this.err = e.code || 'svc';
+      }
+      this.busy = false; this.running = null;
+      if (this.again && ok) this.flushSoon(400); this.again = false;
+      refreshStatus(); return ok;
+    })();
+    return this.running;
+  },
+  async whole() { while (this.running) await this.running; return this.sync(true); },   // a complete round that starts now, not one that was already under way
+  async cycle(full) {
+    const S = this.S, todo = Array.from(this.pending); this.pending.clear();
+    try {
+      let remote = null; const pre = {}, names = new Set(todo);
+      if (full) {
+        if (!(await this.there(S.sid))) throw fail('gone');           // removed from another device, or left behind by a change of key
+        remote = await this.list(S.sid);
+        for (const id of allIds()) if (docRef(id).u > 0) names.add(id);
+        for (const id of Object.keys(S.base)) names.add(id);
+        const mine = new Set(); for (const n of names) mine.add(await this.rid(n));
+        for (const r of Object.keys(remote)) if (!mine.has(r)) { const got = await this.pull(r); if (got && validId(got.n)) { names.add(got.n); pre[got.n] = got; } }   // a document this device has not met yet
+      }
+      let changed = false;
+      for (const n of names) if (await this.settle(n, remote, pre[n], 0)) changed = true;
+      S.at = Date.now(); this.save(); if (changed) softRender();
+      if (full && S.old) { try { await this.sweep(); } catch (e) {} }
+    } catch (e) { for (const n of todo) this.pending.add(n); this.save(); throw e; }
+  },
+  async settle(name, remote, got, depth) {   // bring one document to the same content here and on the service
+    const S = this.S, rid = await this.rid(name), b = S.base[name] || null;
+    let L = docRef(name); if (!L || !(L.u > 0)) L = null; const u0 = L ? L.u : 0;
+    let rt = remote ? (remote[rid] || null) : (b ? b.t : null), R = null;
+    if (got) { R = norm(name, got.d); rt = got.t; }
+    else if (remote && rt && (!b || b.t !== rt)) { const g = await this.pull(rid); if (g) { R = norm(name, g.d); rt = g.t; } else rt = null; }
+    const M = R ? merge3(name, L, R, b && b.c) : L;
+    if (!M) { delete S.base[name]; return false; }
+    const now = docRef(name), u1 = now && now.u > 0 ? now.u : 0;
+    if (u1 !== u0) return depth < 4 ? this.settle(name, remote, R ? { d: R, t: rt } : null, depth + 1) : false;   // edited here while the service was answering: start again from what is here now
+    const mh = cellHashes(name, M); let changed = false;
+    if (R && (!L || !sameMap(mh, cellHashes(name, L)))) { putDoc(name, M); store.set(name, M); changed = true; }
+    if (R ? !sameMap(mh, cellHashes(name, R)) : (!rt || !b || !sameMap(mh, b.c))) {
+      const K = await this.keys(), c = await seal(K.enc, te.encode(JSON.stringify({ n: name, d: M })), S.sid + '/' + rid);
+      const r = await this.fs('PATCH', 'spaces/' + S.sid + '/docs/' + rid, fsEnc({ v: 2, c, inv: this.proof() }), rt ? 'currentDocument.updateTime=' + encodeURIComponent(rt) : 'currentDocument.exists=false');
+      if (!r.ok) {
+        if (r.status === 403 && !(await this.there(S.sid))) throw fail('gone');   // the space is no longer there: nothing may be written into it
+        if (!lostRace(r)) throw svcErr(r); if (depth >= 4) throw fail('svc');
+        const g = await this.pull(rid); return (await this.settle(name, { [rid]: g ? g.t : null }, g, depth + 1)) || changed;   // another device wrote first: read it and join the two
+      }
+      rt = r.body.updateTime;
+    }
+    S.base[name] = { t: rt, c: mh }; return changed;
+  },
+
+  /* connecting: no account, the key is everything */
+  use(P, old) {                         // this device now follows the space of this key
+    const prev = this.S, same = prev && prev.sid === P.sid, base = {};
+    if (same) Object.assign(base, prev.base || {});
+    else if (prev && this.state === 'gone') for (const n of Object.keys(prev.base || {})) base[n] = { t: null, c: prev.base[n].c };   // after a change of key the contents are the same ones: what was agreed before still tells the two sides apart
+    this.S = { v: 2, key: P.key, sid: P.sid, dk: P.dk, base, at: same ? prev.at || 0 : 0 }; if (old && old.length) this.S.old = old;
+    this.K = null; this.ids = {}; this.state = 'on'; this.err = ''; this.late = false; this.pending.clear(); this.save();
+  },
+  async open(P) { const r = await this.fs('PATCH', 'spaces/' + P.sid, fsEnc({ v: 2, inv: this.proof() }), 'currentDocument.exists=false'); if (!r.ok) throw svcErr(r); },
+  async create() { const P = await keyParts(keyText(rnd(20))); await this.open(P); this.use(P); await this.sync(true); return P.key; },   // a new copy: a new key, an empty space, then everything that is here goes up
+  async join(text) {                    // a key written by hand: its space must already exist, so that a mistyped key is not taken for a new copy
+    const P = await keyParts(text); if (!(await this.there(P.sid))) throw fail('nokey');
+    while (this.running) await this.running;
+    this.use(P); await this.sync(true);
+  },
+  async rekey() {                       // a new key, for when a device was lost: a new space filled from here, then the old one is removed, and the other devices wait for the new key
+    const S = this.S; if (!(await this.whole())) throw fail(this.state === 'gone' ? 'gone' : this.late ? 'net' : this.err || 'svc');   // first everything the other devices have sent
+    const P = await keyParts(keyText(rnd(20))); await this.open(P);
+    this.use(P, (S.old || []).concat([S.sid])); await this.sync(true); return P.key;
+  },
+  async wipe(sid) {                     // the note first, so that nothing more is written there, then the documents
+    const r0 = await this.fs('DELETE', 'spaces/' + sid); if (!r0.ok && r0.status !== 404) throw svcErr(r0);
+    for (const id of Object.keys(await this.list(sid))) { const r = await this.fs('DELETE', 'spaces/' + sid + '/docs/' + id); if (!r.ok && r.status !== 404) throw svcErr(r); }
+  },
+  async sweep() { const S = this.S; while (S.old && S.old.length) { await this.wipe(S.old[0]); S.old.shift(); this.save(); } delete S.old; this.save(); },
+  leave() { try { localStorage.removeItem(SYNC); } catch (e) {} clearTimeout(this.timer); this.S = null; this.K = null; this.ids = {}; this.state = 'off'; this.err = ''; this.late = false; this.pending.clear(); },
+  async erase() { while (this.running) await this.running; const S = this.S; for (const sid of (S.old || []).concat([S.sid])) await this.wipe(sid); this.leave(); },   // removes the copy from the service; what is on this device stays
+  start() {
+    if (!this.can()) return;
+    try { const s = JSON.parse(localStorage.getItem(SYNC)); if (s && s.v === 2 && s.key && s.sid && s.dk) { s.base = s.base || {}; this.S = s; this.state = 'on'; } } catch (e) {}
+    if (this.S) this.flushSoon(1200, true);
+    addEventListener('online', () => { if (this.S) this.flushSoon(500, true); });
+    document.addEventListener('visibilitychange', () => { if (this.S && document.visibilityState === 'visible' && Date.now() - (this.S.at || 0) > 120000) this.flushSoon(300, true); });
+    setInterval(() => { if (this.S && document.visibilityState === 'visible') this.sync(true); }, 600000);
+  }
+};
+
 /* ---------- interface state ---------- */
 let ui = { tab: 'oggi', view: null, sheet: null, day: 0, open: {}, cibo: 'pasti', ob: { step: 0, name: '', mod: { w: true, p: true, m: true, a: false, h: false, s: false }, theme: 'elettrico', mode: 'chiaro' }, gate: { code: '', err: '', busy: false } };
 const boot = { hold: false, started: false };
@@ -767,7 +964,7 @@ const isTyping = () => { const a = document.activeElement; return !!a && /^(INPU
 function release() { if (boot.hold) { boot.hold = false; render(); } }
 const WIDE = matchMedia('(min-width:1000px)'), wide = () => WIDE.matches;   // a computer-sized window gets its own layout; a phone never matches, so what it draws stays as it was
 function softRender() { if (isTyping()) { stale = true; return; } render(); }
-function refreshStatus() { if (ui.sheet && ui.sheet.t === 'settings' && !isTyping()) renderSheet(); }
+function refreshStatus() { if (ui.sheet && (ui.sheet.t === 'settings' || (ui.sheet.t === 'online' && ui.sheet.step === 'on' && !ui.sheet.busy)) && !isTyping()) renderSheet(); }
 function toast(t, undo) {
   const el = $('#toast'), sp = document.createElement('span'); undoFn = undo || null; el.textContent = ''; sp.textContent = t; el.appendChild(sp);
   if (undo) { const b = document.createElement('button'); b.textContent = 'Annulla'; b.dataset.a = 'undo'; el.appendChild(b); }
@@ -786,7 +983,7 @@ function installCard() {
   const how = installEvt ? '' : ios ? ' In Safari tocca il tasto Condividi, poi «Aggiungi alla schermata Home».' : ' Apri il menu del browser e scegli «Aggiungi a schermata Home» o «Installa app».';
   return `<section class="card c3"><div class="tile-h"><h2 class="big t24">Metti Tracker tra le app</h2><button class="rnd ink sm" data-a="inst-x" aria-label="Non mostrare più">${ic('x', 18)}</button></div><p class="sub">Si apre a tutto schermo e funziona anche senza rete.${how}</p>${installEvt ? `<button class="btn ink" data-a="inst">Installa</button>` : ''}</section>`;
 }
-const BUILD = '81d57b31bd';   // filled in when the installable version is built; left as it is inside Claude
+const BUILD = '0d9701591b';   // filled in when the installable version is built; left as it is inside Claude
 const GATE = '{"s":"2b66HkjpPkyAo2Y30FnqqA==","h":"omAXdatIPznAzrVdlH44H1P5UzcklP8k7QtK3SFnwk0","n":600000}';     // filled in when the installable version is built, with a salt and a slow fingerprint of the invitation code, never the code itself; left as it is inside Claude
 const gate = {                // the app is for the people who were given the code: a device that has never been used asks for it once, before anything else
   needed() { if (GATE.charAt(0) === '%' || !GATE || D.settings.done) return false; try { return !localStorage.getItem('tracker:ok'); } catch (e) { return false; } },
@@ -1133,7 +1330,7 @@ function vOnboard() {
   const segs = `<div class="segs" aria-hidden="true">${[0, 1, 2].map(i => `<span class="seg ${i <= o.step ? 'on' : ''}"></span>`).join('')}</div>`;
   let body;
   if (o.step === 0) body = `${logo(72)}<h1>Come ti chiami?</h1><p class="hint">Serve solo a salutarti quando apri Tracker.</p>
-    <div class="field"><label for="ob-name">Il tuo nome</label><input class="in" id="ob-name" data-f="ob.name" value="${esc(o.name)}" maxlength="24" autocomplete="given-name"></div>`;
+    <div class="field"><label for="ob-name">Il tuo nome</label><input class="in" id="ob-name" data-f="ob.name" value="${esc(o.name)}" maxlength="24" autocomplete="given-name"></div>${online.can() ? `<button class="btn text" data-a="online" data-v="in">Ho già una copia online</button>` : ''}`;
   else if (o.step === 1) body = `<h1>Cosa vuoi seguire?</h1><p class="hint">Scegli le sezioni che ti servono. Si cambiano quando vuoi dalle impostazioni.</p>
     <div class="stack">${MODS.map((m, i) => `<button class="opt k${i % 3 + 1}" data-a="ob-mod" data-k="${m[0]}" aria-pressed="${!!o.mod[m[0]]}"><span class="grow"><b>${m[1]}</b><small>${m[2]}</small></span><span class="tick">${ic('check', 16, 3.4)}</span></button>`).join('')}</div>`;
   else body = `<h1>Scegli i tuoi colori</h1><p class="hint">Li vedi subito applicati. Anche questi si cambiano quando vuoi.</p>${modePicker(o.mode, 'ob-mode', 'h2')}<h2 class="sec">Colori</h2>${palPicker(o.theme, 'ob-pal')}`;
@@ -1409,14 +1606,14 @@ const SHEETS = {
     const grp = (k, title, sub, body) => `<div class="grp"><button class="grp-h" data-a="set-group" data-k="${k}" aria-expanded="${g === k}"><span class="grow"><b>${title}</b><small>${sub}</small></span>${ic(g === k ? 'up' : 'down', 18)}</button>${g === k ? `<div class="stack">${body}</div>` : ''}</div>`;
     const choice = (label, act, opts, cur) => `<div class="choice" role="group" aria-label="${label}">${opts.map(o => `<button class="ch" data-a="${act}" data-v="${o[0]}" aria-pressed="${cur === o[0]}">${o[1]}</button>`).join('')}</div>`;
     return head('Impostazioni') + `
-      <div class="field"><label for="set-name">Il tuo nome</label><input class="in" id="set-name" data-f="sheet.name" value="${esc(s.name)}" maxlength="24" autocomplete="given-name"></div>
       ${grp('look', 'Aspetto', STYLES[st.style || 'pop'][0] + ' · ' + (st.mode === 'scuro' ? 'Scuro' : 'Chiaro') + ' · ' + PALS[st.theme][0], `<h3 class="sec">Stile</h3>` + stylePicker(st.style || 'pop') + modePicker(st.mode, 'set-mode', 'h3') + `<h3 class="sec">Colori</h3>` + palPicker(st.theme, 'set-pal'))}
       ${grp('mods', 'Sezioni', MODS.filter(m => st.mod[m[0]]).length + ' attive', `<div class="stack s8">${MODS.map((m, i) => `<button class="opt k${i % 3 + 1}" data-a="set-mod" data-k="${m[0]}" aria-pressed="${!!st.mod[m[0]]}"><span class="grow"><b>${m[1]}</b><small>${m[2]}</small></span><span class="tick">${ic('check', 16, 3.4)}</span></button>`).join('')}</div>
         <h3 class="sec">Ordine nella pagina Oggi</h3><div class="list">${order.map((k, i) => `<div class="li"><span class="grow"><b>${names[k]}</b></span><button class="rnd line sm" data-a="set-order" data-k="${k}" data-d="-1" aria-label="Sposta ${names[k]} più in alto" ${i ? '' : 'disabled'}>${ic('up', 18)}</button><button class="rnd line sm" data-a="set-order" data-k="${k}" data-d="1" aria-label="Sposta ${names[k]} più in basso" ${i < order.length - 1 ? '' : 'disabled'}>${ic('down', 18)}</button></div>`).join('')}</div>`)}
       ${st.mod.w || st.mod.a ? grp('train', 'Allenamento', 'Obiettivo: ' + st.goal + ' a settimana', `<h3 class="sec">Allenamenti a settimana</h3>` + choice('Allenamenti a settimana', 'set-goal', [1, 2, 3, 4, 5, 6, 7].map(n => [n, n]), st.goal)
         + (st.mod.w ? `<h3 class="sec">Scatto del peso</h3><p class="hint">Di quanti chili cambia il peso con i tasti più e meno.</p>` + choice('Scatto del peso in chili', 'set-step', [0.5, 1, 1.25, 2.5, 5].map(n => [n, fmt(n, 2)]), st.step)
         + `<h3 class="sec">Recupero tra le serie</h3><p class="hint">Un conto alla rovescia parte dopo ogni serie salvata. Gli esercizi con un recupero proprio usano il loro.</p>` + choice('Recupero tra le serie', 'set-rest', [[0, 'No'], [60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']], st.rest || 0) : '')) : ''}
-      ${grp('data', 'Dati', c === 'on' ? 'Salvati nel tuo account' : 'Salvati su questo dispositivo', `<p class="status">${status}</p><button class="btn line" data-a="backup">Copia di sicurezza</button>`)}
+      ${grp('data', 'Dati', c === 'on' ? 'Salvati nel tuo account' : online.S ? 'Copia online attiva' : 'Salvati su questo dispositivo', `<p class="status">${online.S && c !== 'on' ? onlineLine() : status}</p>${online.can() ? `<button class="btn line" data-a="online">Copia online</button>` : ''}<button class="btn line" data-a="backup">Copia di sicurezza</button>`)}
+      ${grp('more', 'Altro', online.S && online.state === 'on' ? 'Nome, chiave di collegamento' : 'Nome', `<div class="field"><label for="set-name">Il tuo nome</label><input class="in" id="set-name" data-f="sheet.name" value="${esc(s.name)}" maxlength="24" autocomplete="given-name"></div>${online.S && online.state === 'on' ? `<button class="btn text" data-a="online" data-v="newkey">Crea una nuova chiave di collegamento</button>` : ''}`)}
       <button class="btn ink" data-a="set-done">Fatto</button>`;
   },
   weight(s) {
@@ -1511,6 +1708,26 @@ const SHEETS = {
       <div class="field"><label for="bk-file">Oppure un file</label><input class="in" type="file" id="bk-file" accept=".json,.txt,application/json,text/plain" style="padding:12px 16px"></div>
       <button class="btn line" data-a="bk-restore">Ripristina</button>`;
   },
+  online(s) {
+    const o = online, S = o.S, B = s.busy, st = s.step;
+    const btn = (a, label, cls) => `<button class="btn ${cls || 'ink'}" data-a="${a}" ${B ? 'disabled' : ''}>${B === a ? 'Un momento…' : label}</button>`;
+    const keyIn = `<div class="field"><label for="on-key">Chiave di collegamento</label><input class="in" id="on-key" data-f="sheet.key" value="${esc(s.key || '')}" autocomplete="off" autocapitalize="characters" spellcheck="false" ${B ? 'disabled' : ''}></div>`;
+    const invIn = `<div class="field"><label for="on-inv">Codice d'invito</label><input class="in" id="on-inv" data-f="sheet.inv" value="${esc(s.inv || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" ${B ? 'disabled' : ''}></div>`;
+    const inv = !o.proof() && gateOn() ? invIn : '';   // a device that was already in use never typed the code: it is asked here, once
+    const err = s.err ? `<p class="status" id="on-err" role="alert">${esc(s.err)}</p>` : '', go = (v, label, cls) => `<button class="btn ${cls || 'text'}" data-a="on-step" data-v="${v}" ${B ? 'disabled' : ''}>${label || 'Indietro'}</button>`;
+    if (st === 'in' && !S) return head('Collega questo dispositivo') + `<p class="hint">Scrivi la chiave di collegamento. La trovi su un dispositivo già collegato: Impostazioni, Dati, Copia online. Maiuscole e trattini non contano.</p>${keyIn}${inv}${err}${btn('on-join', 'Collega')}${go('home')}`;
+    if (st === 'key' && S) return head('Chiave di collegamento') + `<p class="rk" id="on-keyv">${esc(S.key)}</p><p class="hint">Serve per collegare un altro dispositivo e per ritrovare i dati se perdi questo. Tienine una copia fuori da qui, su carta o in un gestore di password. Chi ha la chiave può leggere i dati.</p><button class="btn line" data-a="on-key-copy">Copia</button>${go('on', 'Fatto', 'ink')}`;
+    if (st === 'newkey' && S && o.state === 'on') return head('Nuova chiave') + `<p class="hint">Serve se un dispositivo collegato è andato perso, o se la chiave è finita in mani altrui. Quella di adesso smette di valere. Gli altri tuoi dispositivi restano fermi finché non scrivi lì la chiave nuova; i dati non si perdono.</p>${err}${btn('on-rekey', 'Crea la chiave nuova')}${go('on', 'Annulla')}`;
+    if (S && o.state === 'gone') return head('Copia online') + `<p class="status" id="on-status">${ONLINE_MSG.gone} I dati su questo dispositivo restano al loro posto.</p><p class="hint">Se la chiave è stata cambiata, scrivi qui quella nuova: la mostra il dispositivo da cui è stata creata.</p>${keyIn}${err}${btn('on-join', 'Collega con questa chiave')}<button class="btn text" data-a="on-leave" ${B ? 'disabled' : ''}>Scollega questo dispositivo</button>`;
+    if (S) { const d = new Date(S.at || 0), tm = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+      const when = !S.at ? 'Non ancora allineata.' : 'Allineata ' + (d.toDateString() === new Date().toDateString() ? 'oggi alle ' : 'il ' + d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' alle ') + tm + '.';
+      const status = o.busy ? 'Allineamento in corso.' : o.late ? 'Senza rete. Le modifiche partono appena torna.' : o.err ? onlineMsg({ code: o.err }) : when;
+      return head('Copia online') + `<p class="status" id="on-status">${status}</p><p class="hint">I dati partono cifrati da questo dispositivo. Per collegarne un altro serve la chiave.</p>
+        ${o.err === 'PERMISSION_DENIED' && gateOn() ? invIn + err + btn('on-invite', 'Conferma il codice') : btn('on-sync', 'Allinea ora', 'line') + err}
+        ${go('key', 'Mostra la chiave di collegamento', 'line')}
+        <h3 class="sec">Gestione</h3><button class="btn text" data-a="on-leave" ${B ? 'disabled' : ''}>Scollega questo dispositivo</button><button class="btn text" data-a="on-erase" ${B ? 'disabled' : ''}>Elimina la copia online</button>`; }
+    return head('Copia online') + `<p class="hint">Una copia dei tuoi dati fuori da questo dispositivo: se lo perdi o lo cambi, li ritrovi. Se usi Tracker anche altrove, per esempio al computer, tiene tutto uguale.</p><p class="status">I dati vengono cifrati qui, prima di partire: chi gestisce il servizio non può leggerli. Non servono email né password. L'app crea una chiave, e la conservi tu.</p>${inv}${err}${btn('on-create', 'Attiva la copia online')}${go('in', 'Ho già una chiave', 'line')}`;
+  },
   imp(s) {
     return head('Importa da un foglio') + `<p class="hint">Scegli il file Excel della tua scheda di allenamento. Tracker legge sessioni ed esercizi e te li mostra: non salva nulla finché non confermi. Il file resta su questo dispositivo.</p>
       <div><input class="vh" type="file" id="imp-file" accept=".xlsx,.xlsm,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" ${s.busy ? 'disabled' : ''}><label class="btn ink${s.busy ? ' wait' : ''}" for="imp-file">${s.busy ? 'Sto leggendo il file' : 'Scegli il file Excel o CSV'}</label></div>
@@ -1518,7 +1735,7 @@ const SHEETS = {
       ${s.paste == null ? `<button class="btn text" data-a="imp-paste">Non hai il file? Incolla le celle</button>` : `<div class="field"><label for="imp-in">Celle copiate dal foglio, intestazioni comprese</label><textarea class="in" id="imp-in" data-f="sheet.paste">${esc(s.paste)}</textarea></div><button class="btn line" data-a="imp-text">Leggi le celle</button>`}`;
   }
 };
-const SHEET_NAMES = { imp: 'Importa da un foglio', settings: 'Impostazioni', weight: 'Peso', meal: 'Pasto', extra: 'Pasto di oggi', targets: 'Obiettivi del giorno', confirm: 'Conferma', detail: 'Allenamento', backup: 'Copia di sicurezza', act: 'Attività', acts: 'Attività', habits: 'Abitudini', exd: 'Esercizio', addex: 'Aggiungi un esercizio', cal: 'Calendario', retro: 'Scegli un allenamento' };
+const SHEET_NAMES = { online: 'Copia online', imp: 'Importa da un foglio', settings: 'Impostazioni', weight: 'Peso', meal: 'Pasto', extra: 'Pasto di oggi', targets: 'Obiettivi del giorno', confirm: 'Conferma', detail: 'Allenamento', backup: 'Copia di sicurezza', act: 'Attività', acts: 'Attività', habits: 'Abitudini', exd: 'Esercizio', addex: 'Aggiungi un esercizio', cal: 'Calendario', retro: 'Scegli un allenamento' };
 
 /* ---------- render ---------- */
 function vStats() {
@@ -1691,6 +1908,19 @@ const A = {
   'bk-do'(d) { let n = 0; for (const id of Object.keys(d.docs)) { if (!validId(id) || id === 'live') continue; const v = norm(id, d.docs[id]); if (!v) continue; putDoc(id, v); touch(id); n++; }
     ui.sheet = null; toast(n ? 'Dati ripristinati' : 'Nessun dato trovato'); },
 
+  online(d) { if (!online.can()) return false; ui.sheet = { t: 'online', step: online.S ? (d.v === 'newkey' && online.state === 'on' ? 'newkey' : 'on') : d.v === 'in' ? 'in' : 'home', key: '', inv: '' }; },
+  'on-step'(d) { const s = ui.sheet; if (!s || s.busy) return false; Object.assign(s, { step: !online.S && /^(on|key|newkey)$/.test(d.v) ? 'home' : d.v, err: '', key: '' }); },
+  'on-create'() { const s = ui.sheet; return onlineRun('on-create', () => onInvite(s).then(() => online.create()).then(() => ({ step: 'key', inv: '' }))); },
+  'on-join'() { const s = ui.sheet; if (!String(s.key || '').trim()) { s.err = 'Scrivi la chiave di collegamento.'; return; } return onlineRun('on-join', () => onInvite(s).then(() => online.join(s.key)).then(() => ({ step: 'on', key: '', inv: '' }))); },
+  'on-sync'() { return onlineRun('on-sync', () => online.sync(true).then(() => null)); },
+  'on-invite'() { const s = ui.sheet, alt = { home: 'on-create', in: 'on-join' }[s.step]; if (alt) return A[alt](); return onlineRun('on-invite', () => gate.check(s.inv || '').then(ok => { if (!ok) throw fail('invite'); online.err = ''; return online.sync(true); }).then(() => ({ inv: '' }))); },
+  'on-key-copy'() { const k = online.S ? online.S.key : ''; try { navigator.clipboard.writeText(k).then(() => toast('Copiata'), () => toast('Non riesco a copiarla: scrivila a mano')); } catch (e) { toast('Non riesco a copiarla: scrivila a mano'); } return false; },
+  'on-rekey'() { return onlineRun('on-rekey', () => online.rekey().then(() => { toast('Chiave nuova creata'); return { step: 'key' }; })); },
+  'on-leave'() { if (ui.sheet.busy) return false; ask('Scollegare questo dispositivo dalla copia online? I dati qui restano. Per ricollegarlo servirà la chiave: se non l\'hai conservata, guardala prima.', 'Scollega', 'on-leave-do'); },
+  'on-leave-do'() { online.leave(); ui.sheet = null; toast('Dispositivo scollegato'); },
+  'on-erase'() { if (ui.sheet.busy) return false; ask('Eliminare la copia online? Sparisce dal servizio per tutti i dispositivi collegati. I dati su questo dispositivo restano.', 'Elimina', 'on-erase-do'); },
+  'on-erase-do'() { ui.sheet = { t: 'online', step: 'on', key: '', inv: '' }; return onlineRun('on-erase', () => online.erase().then(() => { toast('Copia online eliminata'); return { step: 'home' }; })); },
+
   'imp-open'() { ui.sheet = { t: 'imp', busy: false, err: '', paste: null }; },
   'imp-paste'() { ui.sheet.paste = ''; focusId = 'imp-in'; },
   'imp-text'() { const t = String(ui.sheet.paste || ''); if (!t.trim()) { toast('Incolla prima le celle'); return false; } impRead(async () => textSource(t, 'Celle incollate')); return false; },
@@ -1811,6 +2041,14 @@ const A = {
   targets() { ui.sheet = { t: 'targets', kcal: D.settings.kcal, prot: D.settings.prot }; },
   'targets-save'() { const s = ui.sheet, k = num(s.kcal), p = num(s.prot); D.settings.kcal = k && k > 0 ? Math.round(k) : null; D.settings.prot = p && p > 0 ? Math.round(p) : null; touch('settings'); ui.sheet = null; }
 };
+const gateOn = () => GATE.charAt(0) !== '%' && !!GATE;
+const onInvite = s => online.proof() || !gateOn() ? Promise.resolve() : gate.check(s.inv || '').then(ok => { if (!ok) throw fail('invite'); });   // the code is checked here first; the service checks its proof again on every write
+const onlineLine = () => online.state === 'gone' ? 'Copia online: non esiste più, oppure la chiave è stata cambiata. I dati qui restano.' : online.late ? 'Copia online attiva. Senza rete: le modifiche partono appena torna.' : online.err ? 'Copia online attiva, ma l\'ultimo allineamento non è riuscito.' : 'I tuoi dati sono anche nella copia online cifrata, allineata fra i tuoi dispositivi.';
+function onlineRun(name, fn) {         // one request to the service at a time, with the button showing that it is busy
+  const s = ui.sheet; if (!s || s.busy) return false; s.busy = name; s.err = ''; renderSheet();
+  fn().then(next => { s.busy = null; if (next) Object.assign(s, next); if (ui.sheet === s) render(); else softRender(); }, e => { s.busy = null; s.err = onlineMsg(e); if (ui.sheet === s) renderSheet(); });
+  return false;
+}
 function act(name, data, el) { const f = A[name]; if (!f) return; if (f(data || {}, el) !== false) render(); }
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) act(b.dataset.a, b.dataset, b); });
@@ -1836,7 +2074,7 @@ document.addEventListener('focusout', () => { if (stale) setTimeout(() => { if (
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && ui.sheet) { act(ui.sheet.t === 'confirm' ? 'no' : 'close'); return; }
   if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'file') {
-    const map = { 'gate-code': 'gate-go', 'ob-name': 'ob-next', 'wt-val': 'wt-save', 'w-kg': 'w-save', 'w-reps': 'w-save', 'meal-name': 'meal-save', 'extra-n': 'extra-save', 'tg-k': 'targets-save', 'tg-p': 'targets-save', 'set-name': 'set-done' };
+    const map = { 'gate-code': 'gate-go', 'ob-name': 'ob-next', 'wt-val': 'wt-save', 'w-kg': 'w-save', 'w-reps': 'w-save', 'meal-name': 'meal-save', 'extra-n': 'extra-save', 'tg-k': 'targets-save', 'tg-p': 'targets-save', 'set-name': 'set-done', 'on-key': 'on-join', 'on-inv': 'on-invite' };
     if (map[e.target.id]) { e.preventDefault(); act(map[e.target.id]); }
   }
 });
@@ -1856,7 +2094,7 @@ function start(saved) {
   ui.day = 0; ui.open = {};
   boot.hold = !D.settings.done && !!(window.claude && window.claude.use);   // a returning person on a new device: wait briefly for their saved diary
   if (boot.hold) setTimeout(release, 2000);
-  render(); cloud.start();
+  render(); cloud.start(); online.start();
 }
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ ui: clone(ui) }));
