@@ -1,10 +1,13 @@
-import os, sys, shutil, hashlib, json
+import os, sys, shutil, hashlib, json, re
 from playwright.sync_api import sync_playwright
 SRC=sys.argv[1] if len(sys.argv)>1 else '/home/claude/diario/index.html'; OUT=sys.argv[2] if len(sys.argv)>2 else '/home/claude/tracker-app'; NM='/home/claude/tracker-build/node_modules/@fontsource'
 shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT+'/fonts'); os.makedirs(OUT+'/icons')
 s=open(SRC,encoding='utf-8').read()
 BUILD=hashlib.sha256(s.encode('utf-8')).hexdigest()[:10]
 assert s.count("'%BUILD%'")==1; s=s.replace("'%BUILD%'","'"+BUILD+"'")
+# the published page carries no descriptive text for search engines, and asks them not to list it
+s,n=re.subn(r'<meta name="claude:search"[^>]*>\n','',s); assert n==1
+assert s.count('<meta name="robots" content="noindex, nofollow, noarchive">')==1
 # fonts served by the app itself: no request leaves for another site
 FACES=[('Bricolage Grotesque', 'bricolage-grotesque', [(600, 'normal'), (700, 'normal'), (800, 'normal')]), ('DM Sans', 'dm-sans', [(400, 'normal'), (500, 'normal'), (700, 'normal')]), ('Fraunces', 'fraunces', [(600, 'normal'), (700, 'normal'), (400, 'italic')]), ('Inter', 'inter', [(400, 'normal'), (500, 'normal'), (600, 'normal'), (700, 'normal')]), ('Space Grotesk', 'space-grotesk', [(400, 'normal'), (500, 'normal'), (700, 'normal')]), ('Inter Tight', 'inter-tight', [(600, 'normal'), (700, 'normal')]), ('Barlow Condensed', 'barlow-condensed', [(700, 'italic'), (800, 'italic')]), ('Barlow', 'barlow', [(400, 'normal'), (500, 'normal'), (600, 'normal'), (700, 'normal')]), ('Plus Jakarta Sans', 'plus-jakarta-sans', [(500, 'normal'), (600, 'normal'), (700, 'normal'), (800, 'normal')])]   # every look's typefaces: (family, package, [(weight, style)])
 css=''
@@ -29,7 +32,7 @@ head='''<meta name="viewport" content="width=device-width, initial-scale=1">
 vp='<meta name="viewport" content="width=device-width, initial-scale=1">'
 assert s.count(vp)==1; s=s.replace(vp,head)
 open(OUT+'/index.html','w',encoding='utf-8').write(s)
-json.dump({"name":"Tracker","short_name":"Tracker","description":"Diario personale di allenamento, alimentazione e abitudini.","lang":"it","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#FFFFFF","theme_color":"#FFFFFF",
+json.dump({"name":"Tracker","short_name":"Tracker","lang":"it","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#FFFFFF","theme_color":"#FFFFFF",
   "icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icons/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}, open(OUT+'/manifest.webmanifest','w'), ensure_ascii=False, indent=1)
 pills='<rect x="19" y="56" width="17" height="26" rx="8.5" fill="#2747F5"/><rect x="41.5" y="40" width="17" height="42" rx="8.5" fill="#FF7A2F"/><rect x="64" y="24" width="17" height="58" rx="8.5" fill="#FFD84D"/>'
 open(OUT+'/icons/favicon.svg','w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#111"/>{pills}</svg>')

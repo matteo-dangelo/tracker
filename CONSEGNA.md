@@ -19,7 +19,7 @@ Tracker è un diario personale di allenamento, alimentazione e abitudini. È una
 | Indagine sulle altre app | Documento «Tracker: cosa imparare dalle migliori app di fitness e benessere», id `b6cb6126-257d-45f0-ad5d-55b630c96382` |
 | Fogli Google e app AppSheet delle prime versioni | Superati. Non toccarli; cancellarli solo su richiesta esplicita |
 
-Versione online al momento della consegna: build `8fdcab2997`, commit `db33a3c` su `main` (la precedente, prima versione installabile: build `bde9b1415a`, commit `372f3f8`).
+Versione online al momento della consegna: build `7fc5417da4`, commit `295e48e` su `main` (uguale alla `8fdcab2997`, commit `db33a3c`, più la richiesta ai motori di ricerca di non elencare la pagina; la precedente ancora, prima versione installabile: build `bde9b1415a`, commit `372f3f8`).
 
 ## Come riprendere
 
@@ -81,6 +81,7 @@ Pubblicazione, commit e push si fanno solo su richiesta esplicita di chi dirige 
 - Sicurezza: niente accessi nascosti ai dati altrui, ma senza eccessi; l'obiettivo è un'app senza falle evidenti.
 - Niente vibrazione sui tocchi; resta solo alla fine del conto alla rovescia del recupero.
 - Non digitare mai password o codici: accessi e creazione di account li fa la persona. Chiedere il consenso prima di creare account o progetti, accettare termini, cambiare impostazioni di un account.
+- L'app è destinata a poche persone conosciute da chi dirige il progetto: va trovata il meno possibile da altri. La pagina chiede ai motori di ricerca di non elencarla (`robots: noindex` nel sorgente, verificato da `build.py`), il pacchetto non porta testo descrittivo (`build.py` toglie il meta `claude:search` e il manifesto non ha descrizione), su GitHub l'archivio resta senza descrizione, sito e argomenti, e il README di `main` non descrive l'app. Non aggiungere descrizioni, argomenti o link pubblici. Sito e archivio restano comunque raggiungibili da chi ne ha l'indirizzo: con il piano gratuito di GitHub non possono essere riservati.
 
 ## Lavori in coda
 
