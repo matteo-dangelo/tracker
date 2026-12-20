@@ -2,6 +2,7 @@
 # uso: python3 test_pc.py [indirizzo]   (senza indirizzo prova il sorgente servito sulla porta 8765)
 import sys, json, tempfile
 from playwright.sync_api import sync_playwright
+AMMESSO = "try{localStorage.setItem('tracker:ok','1')}catch(e){}"   # dispositivo già ammesso: il codice d'invito ha la sua prova in test_invito.py
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/index.html'
 QUIET = ('Failed to load resource', 'when fetching the script')   # il sorgente servito da solo chiede i caratteri a Google e non ha sw.js: non sono errori dell'app
@@ -47,7 +48,7 @@ def paste(page):
 
 def open_ctx(p, w, h, mobile=False):
     ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(), executable_path='/usr/bin/google-chrome', args=['--no-sandbox'], viewport={'width': w, 'height': h}, locale='it-IT', is_mobile=mobile, has_touch=mobile)
-    page = ctx.new_page(); page.set_default_timeout(8000)
+    ctx.add_init_script(AMMESSO); page = ctx.new_page(); page.set_default_timeout(8000)
     page.on('pageerror', lambda e: errs.append('pageerror ' + str(e))); page.on('console', lambda m: errs.append('console ' + m.text) if m.type == 'error' and not any(x in m.text for x in QUIET) else None)
     return ctx, page
 

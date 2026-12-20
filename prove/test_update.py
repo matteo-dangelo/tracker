@@ -1,6 +1,7 @@
 import sys, os, shutil, subprocess, tempfile, time
 from playwright.sync_api import sync_playwright
-SRC='/home/claude/diario/index.html'; SERVE='/home/claude/serve-test'; URL='http://localhost:8767/'
+AMMESSO = "try{localStorage.setItem('tracker:ok','1')}catch(e){}"   # dispositivo già ammesso: il codice d'invito ha la sua prova in test_invito.py
+SRC=__import__('os').environ.get('TRK_SRC','/home/claude/diario/index.html'); SERVE='/home/claude/serve-test'; URL='http://localhost:8767/'
 errs=[]
 def check(c,l):
     print(('ok   ' if c else 'FAIL ')+l)
@@ -20,7 +21,7 @@ srv=subprocess.Popen([sys.executable,'-m','http.server','8767'],cwd=SERVE,stdout
 try:
   with sync_playwright() as p:
     ctx=p.chromium.launch_persistent_context(tempfile.mkdtemp(), executable_path='/usr/bin/google-chrome', args=['--no-sandbox'], viewport={'width':390,'height':844}, locale='it-IT')
-    page=ctx.new_page(); page.set_default_timeout(10000)
+    ctx.add_init_script(AMMESSO); page=ctx.new_page(); page.set_default_timeout(10000)
     page.on('pageerror', lambda e: errs.append('pageerror '+str(e)))
     page.goto(URL); page.wait_for_selector('#ob-name'); page.fill('#ob-name','Giulia')
     for _ in range(3): page.click('[data-a="ob-next"]')
@@ -39,7 +40,7 @@ try:
     check(marker(page)=='v2' and 'Ciao, Giulia' in page.inner_text('h1'),'senza rete dopo l\u2019aggiornamento: versione nuova e dati')
     ctx.set_offline(False); page.close(); time.sleep(1.2)
     v3=deploy('v3'); print('online:',v3)
-    page=ctx.new_page(); page.set_default_timeout(10000); page.goto(URL); page.wait_for_selector('.top h1')
+    ctx.add_init_script(AMMESSO); page=ctx.new_page(); page.set_default_timeout(10000); page.goto(URL); page.wait_for_selector('.top h1')
     check(marker(page)=='v3' and 'Ciao, Giulia' in page.inner_text('h1'),'app chiusa durante la pubblicazione: alla riapertura \u00e8 gi\u00e0 la nuova, dati rimasti')
     page.wait_for_timeout(5500); check(page.locator('[data-a="upd"]').count()==0,'nessun avviso superfluo alla riapertura')
     ctx.close()

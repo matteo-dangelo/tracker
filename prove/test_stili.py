@@ -2,6 +2,7 @@
 # uso: python3 test_stili.py [indirizzo]   (senza indirizzo prova il sorgente servito sulla porta 8765). Dati inventati: dati_inventati.js
 import os, re, sys, json, tempfile, urllib.request
 from playwright.sync_api import sync_playwright
+AMMESSO = "try{localStorage.setItem('tracker:ok','1')}catch(e){}"   # dispositivo già ammesso: il codice d'invito ha la sua prova in test_invito.py
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/index.html'
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -74,7 +75,7 @@ def until(page, js, ms=8000):   # attesa fatta da qui: wait_for_function usa eva
 
 def open_ctx(p, w, h, mobile, seed):
     ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(), executable_path='/usr/bin/google-chrome', args=['--no-sandbox'], viewport={'width': w, 'height': h}, locale='it-IT', is_mobile=mobile, has_touch=mobile)
-    page = ctx.new_page(); page.set_default_timeout(8000)
+    ctx.add_init_script(AMMESSO); page = ctx.new_page(); page.set_default_timeout(8000)
     page.on('pageerror', lambda e: errs.append('pageerror ' + str(e))); page.on('console', lambda m: errs.append('console ' + m.text) if m.type == 'error' and not any(x in m.text for x in QUIET) else None)
     base = URL.rsplit('/', 1)[0]; page.on('request', lambda r: ext.append(r.url) if not r.url.startswith((base, 'data:', 'blob:')) else None)
     if seed: page.add_init_script(seed)

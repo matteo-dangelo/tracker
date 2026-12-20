@@ -724,7 +724,7 @@ const cloud = {
 };
 
 /* ---------- interface state ---------- */
-let ui = { tab: 'oggi', view: null, sheet: null, day: 0, open: {}, cibo: 'pasti', ob: { step: 0, name: '', mod: { w: true, p: true, m: true, a: false, h: false, s: false }, theme: 'elettrico', mode: 'chiaro' } };
+let ui = { tab: 'oggi', view: null, sheet: null, day: 0, open: {}, cibo: 'pasti', ob: { step: 0, name: '', mod: { w: true, p: true, m: true, a: false, h: false, s: false }, theme: 'elettrico', mode: 'chiaro' }, gate: { code: '', err: '', busy: false } };
 const boot = { hold: false, started: false };
 let goTop = false, focusId = null, stale = false, sheetWasOpen = false, toastT = 0, restEnd = 0, restT = 0, restTotal = 0, just = null, undoFn = null, wake = null, holdT = 0, holdI = 0;
 const isTyping = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName); };
@@ -751,6 +751,20 @@ function installCard() {
   return `<section class="card c3"><div class="tile-h"><h2 class="big t24">Metti Tracker tra le app</h2><button class="rnd ink sm" data-a="inst-x" aria-label="Non mostrare più">${ic('x', 18)}</button></div><p class="sub">Si apre a tutto schermo e funziona anche senza rete.${how}</p>${installEvt ? `<button class="btn ink" data-a="inst">Installa</button>` : ''}</section>`;
 }
 const BUILD = '%BUILD%';   // filled in when the installable version is built; left as it is inside Claude
+const GATE = '%GATE%';     // filled in when the installable version is built, with a salt and a slow fingerprint of the invitation code, never the code itself; left as it is inside Claude
+const gate = {                // the app is for the people who were given the code: a device that has never been used asks for it once, before anything else
+  needed() { if (GATE.charAt(0) === '%' || !GATE || D.settings.done) return false; try { return !localStorage.getItem('tracker:ok'); } catch (e) { return false; } },
+  async check(code) {
+    const g = JSON.parse(GATE), enc = new TextEncoder(), raw = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)), txt = a => btoa(String.fromCharCode.apply(null, new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const clean = String(code).toLowerCase().replace(/[^a-z0-9]/g, '');                      // capitals, spaces and dashes do not matter
+    const k = await crypto.subtle.importKey('raw', enc.encode(clean), 'PBKDF2', false, ['deriveBits']);
+    const master = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: raw(g.s), iterations: g.n }, k, 256);
+    const hk = await crypto.subtle.importKey('raw', master, 'HKDF', false, ['deriveBits']), part = async info => txt(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: enc.encode(info) }, hk, 256));
+    if (await part('tracker invite gate v1') !== g.h) return false;
+    try { localStorage.setItem('tracker:ok', await part('tracker invite proof v1')); } catch (e) {}   // a second value from the same code, which this page cannot work out from the fingerprint it carries
+    return true;
+  }
+};
 let newBuild = '', lastVerCheck = 0;
 function checkVersion() {   // has a newer version been put online while this page was open?
   if (inClaude || BUILD[0] === '%' || !/^https?:$/.test(location.protocol) || Date.now() - lastVerCheck < 15 * 60000) return;
@@ -1072,6 +1086,12 @@ async function impFile(file) {
 }
 
 /* ---------- screens ---------- */
+function vGate() {
+  const g = ui.gate = ui.gate || { code: '', err: '', busy: false };
+  return `<div class="ob">${logo(72)}<h1>Tracker è su invito</h1><p class="hint">Scrivi il codice che ti ha dato chi ti ha invitato. Su questo dispositivo si chiede una volta sola.</p>
+    <div class="field"><label for="gate-code">Codice d'invito</label><input class="in" id="gate-code" data-f="gate.code" value="${esc(g.code)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${g.busy ? 'disabled' : ''}></div>${g.err ? `<p class="status" id="gate-err" role="alert">${esc(g.err)}</p>` : ''}
+    <div class="ob-foot"><button class="btn ink" data-a="gate-go" ${g.busy ? 'disabled' : ''}>${g.busy ? 'Un momento…' : 'Entra ' + ic('arrow')}</button></div></div>`;
+}
 function vOnboard() {
   const o = ui.ob;
   const segs = `<div class="segs" aria-hidden="true">${[0, 1, 2].map(i => `<span class="seg ${i <= o.step ? 'on' : ''}"></span>`).join('')}</div>`;
@@ -1522,7 +1542,8 @@ function render() {
   stale = false;
   const main = $('#main'), nav = $('#nav');
   if (boot.hold) return;                                             // keep the static opening screen until the data source answers
-  if (!D.settings.done) { applyTheme(ui.ob.theme, ui.ob.mode); main.innerHTML = vOnboard(); nav.hidden = true; main.dataset.v = 'ob'; }
+  if (gate.needed()) { applyTheme('elettrico', 'chiaro'); main.innerHTML = vGate(); nav.hidden = true; main.dataset.v = 'ob'; }
+  else if (!D.settings.done) { applyTheme(ui.ob.theme, ui.ob.mode); main.innerHTML = vOnboard(); nav.hidden = true; main.dataset.v = 'ob'; }
   else {
     applyTheme(D.settings.theme, D.settings.mode, D.settings.style);
     const tabs = enabledTabs(); if (!tabs.includes(ui.tab)) ui.tab = 'oggi';
@@ -1600,6 +1621,9 @@ const A = {
   yes() { const s = ui.sheet; ui.sheet = null; if (A[s.yes]) return A[s.yes](s.data); },
   no() { ui.sheet = ui.sheet.prev || null; },
 
+  'gate-go'() { const g = ui.gate; if (g.busy) return false; if (!String(g.code).trim()) { g.err = 'Scrivi il codice d\'invito.'; return; }
+    g.busy = true; g.err = '';
+    gate.check(g.code).then(ok => { g.busy = false; if (ok) g.code = ''; else g.err = 'Questo codice non è corretto.'; render(); }, () => { g.busy = false; g.err = 'Qui non riesco a controllare il codice. Apri Tracker dal suo indirizzo, quello che comincia con https.'; render(); }); },
   'ob-next'() { const o = ui.ob;
     if (o.step === 1 && !MODS.some(m => o.mod[m[0]])) { toast('Scegli almeno una sezione'); return false; }
     if (o.step < 2) { o.step++; goTop = true; return; }
@@ -1776,7 +1800,7 @@ document.addEventListener('focusout', () => { if (stale) setTimeout(() => { if (
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && ui.sheet) { act(ui.sheet.t === 'confirm' ? 'no' : 'close'); return; }
   if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'file') {
-    const map = { 'ob-name': 'ob-next', 'wt-val': 'wt-save', 'w-kg': 'w-save', 'w-reps': 'w-save', 'meal-name': 'meal-save', 'extra-n': 'extra-save', 'tg-k': 'targets-save', 'tg-p': 'targets-save', 'set-name': 'set-done' };
+    const map = { 'gate-code': 'gate-go', 'ob-name': 'ob-next', 'wt-val': 'wt-save', 'w-kg': 'w-save', 'w-reps': 'w-save', 'meal-name': 'meal-save', 'extra-n': 'extra-save', 'tg-k': 'targets-save', 'tg-p': 'targets-save', 'set-name': 'set-done' };
     if (map[e.target.id]) { e.preventDefault(); act(map[e.target.id]); }
   }
 });

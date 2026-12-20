@@ -3,6 +3,11 @@ from playwright.sync_api import sync_playwright
 SRC=sys.argv[1] if len(sys.argv)>1 else '/home/claude/diario/index.html'; OUT=sys.argv[2] if len(sys.argv)>2 else '/home/claude/tracker-app'; NM='/home/claude/tracker-build/node_modules/@fontsource'
 shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT+'/fonts'); os.makedirs(OUT+'/icons')
 s=open(SRC,encoding='utf-8').read()
+# invitation code: the page carries only a salt and a slow fingerprint of it (invito.json, beside this file), never the code; TRK_INVITO=nessuno builds without the screen
+INV=os.environ.get('TRK_INVITO') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'invito.json')
+if INV=='nessuno': gate=''
+else: g=json.load(open(INV)); assert set(g)=={'s','h','n'} and g['n']>=300000; gate=json.dumps(g,separators=(',',':'))
+assert s.count("'%GATE%'")==1; s=s.replace("'%GATE%'","'"+gate+"'")
 BUILD=hashlib.sha256(s.encode('utf-8')).hexdigest()[:10]
 assert s.count("'%BUILD%'")==1; s=s.replace("'%BUILD%'","'"+BUILD+"'")
 # the published page carries no descriptive text for search engines, and asks them not to list it
@@ -62,5 +67,5 @@ self.addEventListener('fetch', e => {
 ''' % (h.hexdigest()[:10], json.dumps(shell)))
 open(OUT+'/.nojekyll','w').write('')
 json.dump({'build':BUILD}, open(OUT+'/version.json','w'))
-open(OUT+'/README.md','w',encoding='utf-8').write('# Tracker\n\nDiario personale di allenamento, alimentazione e abitudini. È una pagina web installabile sul telefono.\n\nI dati di chi la usa restano nel browser del suo dispositivo: questa cartella contiene solo il codice dell\'app.\n\nI caratteri Bricolage Grotesque e DM Sans sono distribuiti con licenza SIL Open Font License; il testo della licenza è nella cartella `fonts`.\n')
+open(OUT+'/README.md','w',encoding='utf-8').write('# Tracker\n\nProgetto personale.\n\nI caratteri tipografici sono distribuiti con licenza SIL Open Font License; i testi delle licenze sono nella cartella `fonts`.\n')   # nothing here describes the app: it is meant for a few known people
 print('build',BUILD); print(sorted(os.listdir(OUT)), sorted(os.listdir(OUT+'/fonts')), sorted(os.listdir(OUT+'/icons')), sum(os.path.getsize(os.path.join(r,f)) for r,_,fs in os.walk(OUT) for f in fs)//1024, 'KB')

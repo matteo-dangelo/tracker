@@ -3,6 +3,7 @@ from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 URL='https://matteo-dangelo.github.io/tracker/'
 import json; LOCAL=json.load(open('/home/claude/tracker-app/version.json'))['build']
+AMMESSO = "try{localStorage.setItem('tracker:ok','1')}catch(e){}"   # dispositivo già ammesso: il codice d'invito ha la sua prova in test_invito.py
 errs=[]
 def check(c,l):
     print(('ok   ' if c else 'FAIL ')+l)
@@ -11,7 +12,7 @@ u=urlparse(os.environ['HTTPS_PROXY']); proxy={'server':f'{u.scheme}://{u.hostnam
 if u.username: proxy.update(username=u.username, password=u.password or '')
 with sync_playwright() as p:
     ctx=p.chromium.launch_persistent_context(tempfile.mkdtemp(), executable_path='/usr/bin/google-chrome', args=['--no-sandbox'], proxy=proxy, viewport={'width':390,'height':844}, locale='it-IT', is_mobile=True, has_touch=True)
-    page=ctx.new_page(); page.set_default_timeout(25000); ext=[]
+    ctx.add_init_script(AMMESSO); page=ctx.new_page(); page.set_default_timeout(25000); ext=[]
     page.on('request', lambda r: ext.append(r.url) if not r.url.startswith(URL) and not r.url.startswith(('data:','blob:')) else None)
     page.on('pageerror', lambda e: errs.append('pageerror '+str(e))); page.on('console', lambda m: errs.append('console '+m.text) if m.type=='error' else None)
     r=page.goto(URL); check(r.status==200 and page.url==URL, f'indirizzo raggiungibile in https ({r.status})')

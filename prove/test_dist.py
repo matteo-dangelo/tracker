@@ -1,12 +1,13 @@
 import sys, tempfile
 from playwright.sync_api import sync_playwright
+AMMESSO = "try{localStorage.setItem('tracker:ok','1')}catch(e){}"   # dispositivo già ammesso: il codice d'invito ha la sua prova in test_invito.py
 errs=[]
 def check(c,l):
     print(('ok   ' if c else 'FAIL ')+l)
     if not c: errs.append(l)
 with sync_playwright() as p:
     ctx=p.chromium.launch_persistent_context(tempfile.mkdtemp(), executable_path='/usr/bin/google-chrome', args=['--no-sandbox'], viewport={'width':390,'height':844}, locale='it-IT')
-    page=ctx.new_page(); page.set_default_timeout(8000); ext=[]
+    ctx.add_init_script(AMMESSO); page=ctx.new_page(); page.set_default_timeout(8000); ext=[]
     page.on('request', lambda r: ext.append(r.url) if not r.url.startswith('http://localhost:8766') and not r.url.startswith(('data:','blob:')) else None)
     page.on('pageerror', lambda e: errs.append('pageerror '+str(e))); page.on('console', lambda m: errs.append('console '+m.text) if m.type=='error' else None)
     page.goto('http://localhost:8766/'); page.wait_for_selector('#ob-name')

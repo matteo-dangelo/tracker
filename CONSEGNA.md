@@ -19,7 +19,7 @@ Tracker è un diario personale di allenamento, alimentazione e abitudini. È una
 | Indagine sulle altre app | Documento «Tracker: cosa imparare dalle migliori app di fitness e benessere», id `b6cb6126-257d-45f0-ad5d-55b630c96382` |
 | Fogli Google e app AppSheet delle prime versioni | Superati. Non toccarli; cancellarli solo su richiesta esplicita |
 
-Versione online al momento della consegna: build `7fc5417da4`, commit `295e48e` su `main` (uguale alla `8fdcab2997`, commit `db33a3c`, più la richiesta ai motori di ricerca di non elencare la pagina; la precedente ancora, prima versione installabile: build `bde9b1415a`, commit `372f3f8`).
+Versione online al momento della consegna: build `81d57b31bd`, commit `aed1cab` su `main` (le funzioni sono quelle della `8fdcab2997`, commit `db33a3c`; in più la richiesta ai motori di ricerca di non elencare la pagina, dalla `7fc5417da4`, e il codice d'invito; la precedente ancora, prima versione installabile: build `bde9b1415a`, commit `372f3f8`).
 
 ## Come riprendere
 
@@ -82,10 +82,13 @@ Pubblicazione, commit e push si fanno solo su richiesta esplicita di chi dirige 
 - Niente vibrazione sui tocchi; resta solo alla fine del conto alla rovescia del recupero.
 - Non digitare mai password o codici: accessi e creazione di account li fa la persona. Chiedere il consenso prima di creare account o progetti, accettare termini, cambiare impostazioni di un account.
 - L'app è destinata a poche persone conosciute da chi dirige il progetto: va trovata il meno possibile da altri. La pagina chiede ai motori di ricerca di non elencarla (`robots: noindex` nel sorgente, verificato da `build.py`), il pacchetto non porta testo descrittivo (`build.py` toglie il meta `claude:search` e il manifesto non ha descrizione), su GitHub l'archivio resta senza descrizione, sito e argomenti, e il README di `main` non descrive l'app. Non aggiungere descrizioni, argomenti o link pubblici. Sito e archivio restano comunque raggiungibili da chi ne ha l'indirizzo: con il piano gratuito di GitHub non possono essere riservati.
+- Codice d'invito: un dispositivo mai usato chiede un codice prima di tutto; chi ha già i propri dati sul dispositivo non lo vede. Nella pagina c'è solo un'impronta lenta del codice (`strumenti/invito.json`: sale, impronta, numero di passaggi), mai il codice, che conosce solo chi dirige il progetto e che non va scritto in nessun file. È un deterrente e non una serratura: la pagina è pubblica, e chi sa leggerne il codice può saltare la schermata. Per cambiare codice: `python3 invito.py impronta '<codice nuovo>' > invito.json`, poi costruire e pubblicare; chi è già entrato non viene interrogato di nuovo. `TRK_INVITO=nessuno` costruisce senza schermata. Le prove automatiche partono da dispositivi già ammessi (chiave `tracker:ok`); la schermata ha la sua prova in `test_invito.py`. `build.py` scrive anche il README di `main`: non rimetterci una descrizione dell'app.
 
 ## Lavori in coda
 
 L'ordine lo decide chi dirige il progetto; al momento della consegna non è stato fissato.
+
+Nota del 20 dicembre 2026. La copia online cifrata con allineamento fra dispositivi (primo lavoro dell'elenco) è stata costruita e provata contro un servizio simulato, ma non è pubblicata e non è ancora in questo archivio: sta solo nell'ambiente di lavoro, in attesa di un archivio privato. Chi riprende il lavoro chieda a chi dirige il progetto a che punto è prima di ricominciarla.
 
 ### 1. Copia online cifrata e allineamento fra dispositivi
 

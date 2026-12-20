@@ -2,6 +2,7 @@
 # uso: python3 test_passaggio.py [cartella del pacchetto nuovo] [cartella della versione pubblicata]
 import sys, os, json, shutil, subprocess, tempfile, time
 from playwright.sync_api import sync_playwright
+AMMESSO = "try{localStorage.setItem('tracker:ok','1')}catch(e){}"   # dispositivo già ammesso: il codice d'invito ha la sua prova in test_invito.py
 NEW = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/tracker-app'; OLD = sys.argv[2] if len(sys.argv) > 2 else '/home/claude/tracker'; SERVE = '/home/claude/serve-passaggio'; URL = 'http://localhost:8767/'
 errs = []; n = 0
 def check(c, l):
@@ -21,7 +22,7 @@ srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8767', '--bind', '
 try:
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(), executable_path='/usr/bin/google-chrome', args=['--no-sandbox'], viewport={'width': 390, 'height': 844}, locale='it-IT', is_mobile=True, has_touch=True)
-        page = ctx.new_page(); page.set_default_timeout(10000); page.on('pageerror', lambda e: errs.append('pageerror ' + str(e)))
+        ctx.add_init_script(AMMESSO); page = ctx.new_page(); page.set_default_timeout(10000); page.on('pageerror', lambda e: errs.append('pageerror ' + str(e)))
         page.goto(URL); page.wait_for_selector('#ob-name'); page.fill('#ob-name', 'Giulia')
         for _ in range(3): page.click('[data-a="ob-next"]')
         page.wait_for_selector('.top h1'); page.click('[data-a="inst-x"]')

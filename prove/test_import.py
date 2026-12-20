@@ -4,6 +4,7 @@ Uso: python3 test_import.py [indirizzo]   (predefinito: http://localhost:8765/in
 import io, json, sys, tempfile, zipfile
 from xml.sax.saxutils import escape
 from playwright.sync_api import sync_playwright
+AMMESSO = "try{localStorage.setItem('tracker:ok','1')}catch(e){}"   # dispositivo già ammesso: il codice d'invito ha la sua prova in test_invito.py
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/index.html'
 OUT = '/home/claude/tracker-build/'
@@ -110,7 +111,7 @@ def preview(page): return [{'name': c.locator('h2').inner_text(), 'sub': c.locat
 
 def open_app(p, shots=False):
     ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(), executable_path='/usr/bin/google-chrome', args=['--no-sandbox'], viewport={'width': 390, 'height': 844}, locale='it-IT', is_mobile=True, has_touch=True)
-    page = ctx.new_page(); page.set_default_timeout(8000)
+    ctx.add_init_script(AMMESSO); page = ctx.new_page(); page.set_default_timeout(8000)
     page.on('pageerror', lambda e: errs.append('pageerror ' + str(e))); page.on('console', lambda m: errs.append('console ' + m.text) if m.type == 'error' and not any(x in m.text for x in QUIET) else None)
     page.goto(URL); page.wait_for_selector('#ob-name'); page.fill('#ob-name', 'Giulia')
     for _ in range(3): page.click('[data-a="ob-next"]')
