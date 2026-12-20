@@ -6,15 +6,16 @@ s=open(SRC,encoding='utf-8').read()
 BUILD=hashlib.sha256(s.encode('utf-8')).hexdigest()[:10]
 assert s.count("'%BUILD%'")==1; s=s.replace("'%BUILD%'","'"+BUILD+"'")
 # fonts served by the app itself: no request leaves for another site
-faces=[('Bricolage Grotesque','bricolage-grotesque',w) for w in (600,700,800)]+[('DM Sans','dm-sans',w) for w in (400,500,700)]
+FACES=[('Bricolage Grotesque', 'bricolage-grotesque', [(600, 'normal'), (700, 'normal'), (800, 'normal')]), ('DM Sans', 'dm-sans', [(400, 'normal'), (500, 'normal'), (700, 'normal')]), ('Fraunces', 'fraunces', [(600, 'normal'), (700, 'normal'), (400, 'italic')]), ('Inter', 'inter', [(400, 'normal'), (500, 'normal'), (600, 'normal'), (700, 'normal')]), ('Space Grotesk', 'space-grotesk', [(400, 'normal'), (500, 'normal'), (700, 'normal')]), ('Inter Tight', 'inter-tight', [(600, 'normal'), (700, 'normal')]), ('Barlow Condensed', 'barlow-condensed', [(700, 'italic'), (800, 'italic')]), ('Barlow', 'barlow', [(400, 'normal'), (500, 'normal'), (600, 'normal'), (700, 'normal')]), ('Plus Jakarta Sans', 'plus-jakarta-sans', [(500, 'normal'), (600, 'normal'), (700, 'normal'), (800, 'normal')])]   # every look's typefaces: (family, package, [(weight, style)])
 css=''
-for fam,pkg,w in faces:
-    f=f'{pkg}-latin-{w}-normal.woff2'; shutil.copy(f'{NM}/{pkg}/files/{f}', f'{OUT}/fonts/{f}')
-    css+=f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;src:url('fonts/{f}') format('woff2')}}\n"
-for pkg in ('bricolage-grotesque','dm-sans'):
+for fam,pkg,ws in FACES:
+    for w,st in ws:
+        f=f'{pkg}-latin-{w}-{st}.woff2'; shutil.copy(f'{NM}/{pkg}/files/{f}', f'{OUT}/fonts/{f}')
+        css+=f"@font-face{{font-family:'{fam}';font-style:{st};font-weight:{w};font-display:swap;src:url('fonts/{f}') format('woff2')}}\n"
+for _,pkg,_ in FACES:
     lic=[x for x in os.listdir(f'{NM}/{pkg}') if x.upper().startswith('LICENSE')]
     if lic: shutil.copy(f'{NM}/{pkg}/{lic[0]}', f'{OUT}/fonts/LICENSE-{pkg}.txt')
-link='<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap">'
+link='<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;700&family=Fraunces:ital,wght@0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;700&family=Inter+Tight:wght@600;700&family=Barlow+Condensed:ital,wght@1,700;1,800&family=Barlow:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">'
 assert s.count(link)==1; s=s.replace(link,'<style>\n'+css+'</style>')
 head='''<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
@@ -44,7 +45,7 @@ for f in shell[1:]: h.update(open(OUT+'/'+f,'rb').read())
 open(OUT+'/sw.js','w').write('''// Tracker: keeps the app usable without a connection. The page is fetched fresh when online, from the cache when not.
 const V = 'tracker-%s';
 const SHELL = %s;
-self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => /\\.(woff2|png|svg)$/.test(u) ? u : new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });   // the page itself is always taken fresh from the server, never from the browser's own copy
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const r = e.request;

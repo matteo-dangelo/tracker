@@ -4,7 +4,7 @@ Aggiornata al 20 dicembre 2026. Questo archivio è pubblico: la nota contiene so
 
 ## Che cos'è
 
-Tracker è un diario personale di allenamento, alimentazione e abitudini. È una pagina web installabile sul telefono (Android e iPhone), pensata per essere data anche a persone che non usano Claude. Chi dirige il progetto non programma: tutto il codice lo scrive e lo prova Claude.
+Tracker è un diario personale di allenamento, alimentazione e abitudini. È una pagina web installabile sul telefono (Android e iPhone), pensata per essere data anche a persone che non usano Claude. Dal 20 dicembre 2026 ha anche una disposizione propria per le finestre da computer. Chi dirige il progetto non programma: tutto il codice lo scrive e lo prova Claude.
 
 ## Dove si trova ogni cosa
 
@@ -15,11 +15,11 @@ Tracker è un diario personale di allenamento, alimentazione e abitudini. È una
 | Ramo `main` | Il sito costruito, servito da GitHub Pages (origine: `main`, cartella radice, HTTPS forzato) |
 | Ramo `sviluppo` | Questo: sorgente, strumenti, prove, nota |
 | Versione interna a Claude | Artifact «Tracker», slug `4ca32b34-b09d-4ef5-820d-3e8994b25a71`, capacità `db` e `user`; stesso sorgente, senza le parti da app installabile |
-| Bozzetti grafici | Artifact «Tracker: tre proposte di stile», slug `5ddd9354-4571-4908-a6cb-9632f3931b8b` (schermate Pop e icone) |
+| Bozzetti grafici | Artifact «Tracker: tre proposte di stile», slug `5ddd9354-4571-4908-a6cb-9632f3931b8b` (schermate Pop e icone); tela «Tracker: dieci proposte di stile», slug `8ff2ed85-3c08-49ae-9c76-4bbf443a8964` (le dieci bozze da cui vengono i cinque stili aggiunti) |
 | Indagine sulle altre app | Documento «Tracker: cosa imparare dalle migliori app di fitness e benessere», id `b6cb6126-257d-45f0-ad5d-55b630c96382` |
 | Fogli Google e app AppSheet delle prime versioni | Superati. Non toccarli; cancellarli solo su richiesta esplicita |
 
-Versione online al momento della consegna: build `bde9b1415a`, commit `372f3f8` su `main`.
+Versione online al momento della consegna: build `8fdcab2997`, commit `db33a3c` su `main` (la precedente, prima versione installabile: build `bde9b1415a`, commit `372f3f8`).
 
 ## Come riprendere
 
@@ -32,21 +32,29 @@ File di lavoro dopo il ripristino:
 | File | Funzione |
 | --- | --- |
 | `/home/claude/diario/index.html` | Sorgente unico dell'app. Si modifica solo questo |
-| `/home/claude/tracker-build/build.py` | Costruisce la versione installabile in `/home/claude/tracker-app` |
-| `/home/claude/diario-test/run2.py` | Prova completa dell'app (due contesti: senza account, e con un finto `window.claude`) |
+| `/home/claude/tracker-build/build.py` | Costruisce la versione installabile in `/home/claude/tracker-app` (accetta sorgente e cartella di uscita come argomenti) |
+| `/home/claude/tracker-build/prova.sh` | Costruisce, avvia i due server locali ed esegue le prove indicate; senza argomenti le esegue tutte |
+| `/home/claude/diario-test/run2.py` | Prova completa dell'app su telefono (due contesti: senza account, e con un finto `window.claude`): 98 controlli |
+| `/home/claude/tracker-build/test_import.py` | Importazione da foglio: costruisce un `.xlsx`, un CSV e un TSV inventati: 60 controlli |
+| `/home/claude/tracker-build/test_pc.py` | Disposizione per computer, da 1000 a 2560 punti di larghezza, e ritorno a quella del telefono: 59 controlli |
+| `/home/claude/tracker-build/test_stili.py` | Scelta dello stile, tenuta di ogni pagina in ogni stile a tre larghezze, contrasti misurati per stile, tavolozza e tema (circa 5.900 misure); usa `dati_inventati.js` |
 | `/home/claude/tracker-build/test_dist.py` | Prova del pacchetto installabile in locale |
 | `/home/claude/tracker-build/test_update.py` | Prova del percorso di aggiornamento con tre versioni di seguito |
-| `/home/claude/tracker-build/test_live.py` | Prova dell'indirizzo pubblico, passando dal proxy dell'ambiente |
+| `/home/claude/tracker-build/test_passaggio.py` | Dalla versione pubblicata (clone di `main`) a quella nuova: dati, allenamento lasciato a metà, uso senza rete. Va eseguita prima di copiare il pacchetto nel clone |
+| `/home/claude/tracker-build/test_live.py` | Prova dell'indirizzo pubblico, passando dal proxy dell'ambiente; controlla anche che online ci sia la versione appena costruita |
+
+Le prove `test_import.py`, `test_pc.py` e `test_stili.py` accettano un indirizzo: senza, provano il sorgente (porta 8765); con `http://localhost:8766/` provano il pacchetto, dove valgono le regole CSP e i caratteri sono quelli veri. Nel pacchetto `wait_for_function` non è utilizzabile (usa `eval`): le prove aspettano con un ciclo proprio.
 
 ## Ciclo di lavoro per ogni modifica
 
 1. Modificare `/home/claude/diario/index.html`. Controllare la sintassi estraendo lo script e passando `node --check`.
-2. Servire la cartella con `python3 -m http.server 8765` da `/home/claude/diario` ed eseguire `run2.py`. Mai aprire l'app da `file://`: il browser di prova lì azzera la memoria locale a caso.
-3. `python3 build.py`, poi servire `/home/claude/tracker-app` sulla porta 8766 ed eseguire `test_dist.py`; `test_update.py` quando si tocca aggiornamento, cache o memoria.
-4. Guardare almeno una schermata per ogni modifica visibile, in tema chiaro e scuro.
-5. Pubblicare: copiare il contenuto di `/home/claude/tracker-app` nel clone di `main`, commit, `git -c push.negotiate=true push origin main`. Attendere circa un minuto, poi `test_live.py`.
-6. Salvare il sorgente: `bash salva.sh` nel clone di `sviluppo`, commit, push.
-7. Ripubblicare lo stesso sorgente nell'artifact «Tracker», per tenere allineata la versione interna a Claude.
+2. `bash /home/claude/tracker-build/prova.sh`: costruisce il pacchetto ed esegue tutte le prove (una decina di minuti; si possono indicare solo alcune). Mai aprire l'app da `file://` nelle prove: il browser di prova lì azzera la memoria locale a caso.
+3. Guardare almeno una schermata per ogni modifica visibile, in tema chiaro e scuro; per le modifiche di aspetto, in ognuno dei sei stili e a larghezza da computer.
+4. Pubblicare: copiare il contenuto di `/home/claude/tracker-app` nel clone di `main` (prima togliere dal clone i file vecchi, tranne `.git`), commit, `git -c push.negotiate=true push origin main`. Attendere circa un minuto, poi `test_live.py`.
+5. Salvare il sorgente: `bash salva.sh` nel clone di `sviluppo`, commit, push.
+6. Ripubblicare lo stesso sorgente nell'artifact «Tracker», per tenere allineata la versione interna a Claude.
+
+Pubblicazione, commit e push si fanno solo su richiesta esplicita di chi dirige il progetto.
 
 ## Architettura
 
@@ -55,13 +63,19 @@ File di lavoro dopo il ripristino:
 - Documenti: `settings`, `plan` (sessioni ed esercizi), `diet` (pasti), `habits`, `live` (allenamento in corso), `m-AAAA-MM` (pesate, pasti spuntati, allenamenti, attività, abitudini, giornata). Vince l'ultima scrittura, per documento, sul campo `u`.
 - Dentro Claude (`window.claude` presente, costante `inClaude`) i documenti vengono anche copiati nello spazio privato dell'artifact. Fuori da Claude questa parte è spenta e si attivano installazione, uso senza rete, avviso di versione nuova, scaricamento della copia come file.
 - La copia manuale è un testo JSON `{app:'diario-allenamento', v:1, at, docs}`. L'identificativo interno resta questo.
-- Costruzione: caratteri Bricolage Grotesque e DM Sans serviti dall'app (pacchetti `@fontsource`, licenza OFL), regole CSP restrittive (`connect-src 'self'`), `manifest.webmanifest`, icone PNG ricavate dal segno dei gradini, `sw.js`, `version.json`, `.nojekyll`.
-- `sw.js`: la pagina si chiede sempre alla rete con `cache: 'no-cache'` e si ripiega sulla copia salvata se la rete manca; gli altri file si prendono prima dalla copia. Il nome della cache dipende dal contenuto.
+- Costruzione: i caratteri di tutti gli stili sono serviti dall'app (pacchetti `@fontsource`, licenza OFL; 28 file, elenco `FACES` in `build.py`, che deve corrispondere al collegamento a Google Fonts presente nel sorgente e usato solo fuori dal pacchetto), regole CSP restrittive (`connect-src 'self'`), `manifest.webmanifest`, icone PNG ricavate dal segno dei gradini, `sw.js`, `version.json`, `.nojekyll`. Il pacchetto pesa circa 0,9 MB.
+- `sw.js`: la pagina si chiede sempre alla rete con `cache: 'no-cache'` e si ripiega sulla copia salvata se la rete manca; gli altri file si prendono prima dalla copia. Il nome della cache dipende dal contenuto. All'installazione di una versione nuova la pagina e la scheda di installazione si scaricano con `cache: 'reload'`: senza, la copia per l'uso senza rete poteva restare sulla pagina vecchia quando il browser ne aveva ancora una copia ritenuta fresca.
+- Importazione da foglio (voce in Allenamento): legge `.xlsx` senza librerie (indice dello ZIP letto a mano, `DecompressionStream('deflate-raw')`, `DOMParser`), CSV e TSV, oppure celle incollate. Riconosce lo schema per intestazioni (colonna dell'esercizio più SERIE o REP GOAL; il nome della sessione è la cella isolata subito sopra). Mai scrittura diretta: anteprima per foglio, correzione, conferma; aggiunge senza cancellare, con annullamento finché il piano non cambia; gli esercizi si abbinano per nome a quelli esistenti e allo storico, così conservano l'identificativo. Un esercizio può avere un recupero proprio (`rest`, secondi) e i carichi del foglio come riferimento (`ref`), che non contano per record e grafici. Le righe fuori schema sono elencate, non importate.
+- Disposizione per computer: dalla larghezza di 1000 punti (`WIDE`, funzione `wide()`), con foglio di stile in fondo al blocco base, tutto dentro `@media (min-width:1000px)`. Le viste aggiungono contenitori solo quando `wide()` è vero, quindi sotto quella larghezza l'HTML prodotto è quello di prima; `#main` porta `data-v` con il nome della pagina. Sezioni, andamenti e impostazioni stanno in una colonna laterale (`#nav`); Oggi ha i blocchi in due pile e il calendario del mese sempre aperto; modifica di una sessione, importazione, allenamento in corso e riepilogo nascondono la colonna, come sul telefono, e si lasciano con Indietro. Le finestre si aprono al centro.
+- Stili: Pop è il foglio base; gli altri cinque (Editoriale, Neo-brutale, Minimale, Atletico, Aurora) valgono quando la radice ha `data-style`, impostato da `applyTheme` e, al primo disegno, dallo script in testa alla pagina. Ogni regola è avvolta in `:where([data-style=…])`, così pesa quanto la regola base che sostituisce e conta solo l'ordine nel file; in fondo c'è un blocco per la larghezza da computer. La scelta sta in Impostazioni, Aspetto (`settings.style`, elenco `STYLES`).
+- Tavolozze: `PALS` ha per ognuna il nome, il colore principale (regge testo bianco), il secondo e il terzo (reggono testo scuro) e un tono più chiaro del principale per i grafici sul tema scuro (`--c1g`, uguale al principale nel tema chiaro). Prugna ha preso il posto di Ciliegia: chi aveva `ciliegia` salvato passa a `prugna` alla lettura delle impostazioni.
 - Aggiornamenti: `build.py` scrive in `version.json` l'impronta del sorgente e la inserisce nella pagina (`BUILD`). L'app aperta confronta le due all'avvio e quando torna visibile; se differiscono mostra in Oggi la riga «C'è una versione nuova».
 
 ## Decisioni e vincoli da rispettare
 
-- Stile Pop definitivo, dieci tavolozze, tema chiaro e scuro. Nome «Tracker», icona con i tre gradini. Nome, icona, nome utente GitHub e nome dell'archivio non si cambiano più: l'app è già installata su un telefono.
+- Sei stili selezionabili, con Pop predefinito, dieci tavolozze, tema chiaro e scuro. Nome «Tracker», icona con i tre gradini. Nome, icona, nome utente GitHub e nome dell'archivio non si cambiano più: l'app è già installata su un telefono.
+- Sotto i 1000 punti di larghezza la disposizione resta quella del telefono: ogni modifica alla versione per computer va confrontata con le schermate del telefono.
+- Ogni stile e ogni tavolozza nuovi devono superare le misure di `test_stili.py`: testo ad almeno 4,5 a 1 sul suo fondo (3 a 1 per i testi grandi e per i grafici), in chiaro e in scuro; secondo e terzo colore distinguibili anche per chi distingue male rosso e verde.
 - Nessun contenuto precompilato: sessioni, pasti e abitudini li definisce chi usa l'app. Tutto deve restare personalizzabile e riordinabile, senza appesantire l'interfaccia.
 - Sezioni escluse per scelta: ciclo, misure del corpo e foto. Non aggiungerle.
 - Sicurezza: niente accessi nascosti ai dati altrui, ma senza eccessi; l'obiettivo è un'app senza falle evidenti.
@@ -72,26 +86,21 @@ File di lavoro dopo il ripristino:
 
 L'ordine lo decide chi dirige il progetto; al momento della consegna non è stato fissato.
 
-### 1. Copia online cifrata
+### 1. Copia online cifrata e allineamento fra dispositivi
 
-Approvata. Una voce in fondo alle impostazioni permette di creare un account con email e password e di tenere online una copia dei dati, per recuperarli se il telefono si perde.
+Approvata come copia di recupero. Una voce in fondo alle impostazioni permette di creare un account con email e password e di tenere online una copia dei dati, per recuperarli se il telefono si perde.
 
 - Servizio: Firebase, piano gratuito. Accesso con email e password, una raccolta Firestore con un documento per utente, regole che lasciano leggere e scrivere solo il proprietario. Regione europea.
 - Niente libreria Firebase: chiamate dirette con `fetch` (accesso, rinnovo del gettone, lettura e scrittura del documento). Vanno aggiunti gli indirizzi di Google a `connect-src`.
-- Cifratura sul telefono prima dell'invio: chiave ricavata dalla password con PBKDF2, contenuto cifrato con AES-GCM. Né chi gestisce il progetto né Google possono leggere la copia.
+- Cifratura sul dispositivo prima dell'invio: chiave ricavata dalla password con PBKDF2, contenuto cifrato con AES-GCM. Né chi gestisce il progetto né Google possono leggere la copia.
 - Conseguenza da spiegare nell'interfaccia: con la password dimenticata la copia online non è recuperabile. Al cambio di password la copia va cifrata di nuovo.
 - Interfaccia: la funzione nuova si chiama «Copia online»; la copia manuale attuale diventa una riga secondaria, «Esporta i dati».
+- Da decidere, ora che esiste la versione per computer: se la stessa copia debba anche tenere allineati più dispositivi della stessa persona. Oggi telefono e computer hanno ciascuno i propri dati, e l'unico ponte è la copia manuale, che sostituisce i dati di arrivo. La regola attuale, vince l'ultima scrittura per documento, non basta per i documenti mensili modificati su due dispositivi senza rete: lì serve un'unione più fine (per giorno e per voce).
 - Stato: nessun codice scritto. Il progetto Firebase va creato dalla persona nel proprio account Google; le istruzioni le ha già ricevute, la conferma non è ancora arrivata. Le prove automatiche richiedono un finto servizio locale che imiti le chiamate.
 
 ### 2. Importazione da foglio di calcolo
 
-Richiesta: caricare le sessioni da un file Excel di programmazione dell'allenamento, dello stesso tipo usato da chi dirige il progetto.
-
-- Lettura senza librerie: un file `.xlsx` è un archivio compresso; si apre con `DecompressionStream('deflate-raw')` e si legge con `DOMParser`. Ripieghi: CSV e celle incollate.
-- Riconoscimento costruito sul modello di quei file, non universale.
-- Mai scrittura diretta: anteprima di ciò che è stato riconosciuto, correzione, conferma. Aggiunge senza cancellare, con annullamento. File non riconosciuto: messaggio, dati intatti.
-- Gli esercizi vanno abbinati per nome a quelli esistenti, per non perdere lo storico tra un programma e il successivo.
-- Stato: nessun codice. Servono due file di esempio, che vanno richiesti: non sono più nello spazio di lavoro.
+Fatta e pubblicata il 20 dicembre 2026 (vedi Architettura). Restano: la prova con il file di un'altra persona, mai visto durante lo sviluppo; eventualmente il trascinamento del file sulla finestra da computer.
 
 ### 3. Proposte dell'indagine
 
@@ -103,8 +112,11 @@ Un secondo archivio pubblicato (per esempio `tracker-prova`) per guardare le mod
 
 ### 5. Verifiche ancora da fare
 
-- iPhone: installazione, istruzioni mostrate da Safari, uso senza rete, conto alla rovescia, schermo acceso in allenamento. Mai provato.
-- Percorso di aggiornamento sull'indirizzo vero: provato solo in locale. Va ricontrollato alla prima modifica pubblicata.
+- Tutto ciò che è stato pubblicato il 20 dicembre 2026 (importazione, computer, stili, tavolozze) è provato solo con Chrome nell'ambiente di lavoro: mancano un telefono vero, un computer vero, Firefox e Safari.
+- iPhone: installazione, istruzioni mostrate da Safari, uso senza rete, conto alla rovescia, schermo acceso in allenamento, lettura dei file `.xlsx` (richiede `DecompressionStream`). Mai provato.
+- Percorso di aggiornamento: provato in locale dalla versione pubblicata a quella nuova, e l'indirizzo vero è stato controllato dopo la pubblicazione; non è ancora stato visto su un telefono con l'app installata.
+- Stili: guardati su una quindicina di schermate ciascuno sul telefono e su sei o sette al computer, non su ogni finestra. I contrasti sono misurati su tre pagine (Oggi, Andamenti, allenamento in corso).
+- La visione di chi distingue male i colori è simulata con un modello, non provata con persone.
 - Grafici con mesi di dati reali.
 - Su Android l'installazione è riuscita su un telefono vero; l'apertura in modalità aereo non è stata confermata.
 

@@ -2,6 +2,7 @@ import sys, os, tempfile
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 URL='https://matteo-dangelo.github.io/tracker/'
+import json; LOCAL=json.load(open('/home/claude/tracker-app/version.json'))['build']
 errs=[]
 def check(c,l):
     print(('ok   ' if c else 'FAIL ')+l)
@@ -18,6 +19,8 @@ with sync_playwright() as p:
     check(page.evaluate("navigator.serviceWorker.ready.then(r => !!r.active && r.scope)")==URL,'funzionamento senza rete attivato, limitato a /tracker/')
     m=page.evaluate("fetch('manifest.webmanifest').then(r => r.json())"); check(m['name']=='Tracker' and m['display']=='standalone','scheda di installazione letta')
     st=page.evaluate("Promise.all(['icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png','version.json'].map(f => fetch(f,{cache:'no-store'}).then(r => r.status)))"); check(all(s==200 for s in st),'icone e file di versione presenti: '+str(st))
+    b=page.evaluate("fetch('version.json',{cache:'no-store'}).then(r => r.json()).then(v => v.build)"); check(b==LOCAL, f'online c\u2019\u00e8 la versione appena costruita ({b}, attesa {LOCAL})')
+    nf=len([f for f in os.listdir('/home/claude/tracker-app/fonts') if f.endswith('.woff2')]); page.wait_for_timeout(4000); got=page.evaluate("caches.keys().then(k => Promise.all(k.map(n => caches.open(n).then(c => c.keys())))).then(l => l.flat().filter(r => r.url.endsWith('.woff2')).length)"); check(got==nf, f'caratteri di tutti gli stili messi da parte per l\u2019uso senza rete ({got} di {nf})')
     page.evaluate("document.fonts.ready"); check(page.evaluate("document.fonts.check('800 20px \"Bricolage Grotesque\"') && document.fonts.check('400 16px \"DM Sans\"')"),"caratteri caricati dall'app stessa")
     page.screenshot(path='/home/claude/tracker-build/live1.png')
     page.fill('#ob-name','Prova')
