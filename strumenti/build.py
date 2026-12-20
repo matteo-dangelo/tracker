@@ -1,0 +1,62 @@
+import os, sys, shutil, hashlib, json
+from playwright.sync_api import sync_playwright
+SRC=sys.argv[1] if len(sys.argv)>1 else '/home/claude/diario/index.html'; OUT=sys.argv[2] if len(sys.argv)>2 else '/home/claude/tracker-app'; NM='/home/claude/tracker-build/node_modules/@fontsource'
+shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT+'/fonts'); os.makedirs(OUT+'/icons')
+s=open(SRC,encoding='utf-8').read()
+BUILD=hashlib.sha256(s.encode('utf-8')).hexdigest()[:10]
+assert s.count("'%BUILD%'")==1; s=s.replace("'%BUILD%'","'"+BUILD+"'")
+# fonts served by the app itself: no request leaves for another site
+faces=[('Bricolage Grotesque','bricolage-grotesque',w) for w in (600,700,800)]+[('DM Sans','dm-sans',w) for w in (400,500,700)]
+css=''
+for fam,pkg,w in faces:
+    f=f'{pkg}-latin-{w}-normal.woff2'; shutil.copy(f'{NM}/{pkg}/files/{f}', f'{OUT}/fonts/{f}')
+    css+=f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;src:url('fonts/{f}') format('woff2')}}\n"
+for pkg in ('bricolage-grotesque','dm-sans'):
+    lic=[x for x in os.listdir(f'{NM}/{pkg}') if x.upper().startswith('LICENSE')]
+    if lic: shutil.copy(f'{NM}/{pkg}/{lic[0]}', f'{OUT}/fonts/LICENSE-{pkg}.txt')
+link='<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap">'
+assert s.count(link)==1; s=s.replace(link,'<style>\n'+css+'</style>')
+head='''<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tracker">'''
+vp='<meta name="viewport" content="width=device-width, initial-scale=1">'
+assert s.count(vp)==1; s=s.replace(vp,head)
+open(OUT+'/index.html','w',encoding='utf-8').write(s)
+json.dump({"name":"Tracker","short_name":"Tracker","description":"Diario personale di allenamento, alimentazione e abitudini.","lang":"it","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#FFFFFF","theme_color":"#FFFFFF",
+  "icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icons/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}, open(OUT+'/manifest.webmanifest','w'), ensure_ascii=False, indent=1)
+pills='<rect x="19" y="56" width="17" height="26" rx="8.5" fill="#2747F5"/><rect x="41.5" y="40" width="17" height="42" rx="8.5" fill="#FF7A2F"/><rect x="64" y="24" width="17" height="58" rx="8.5" fill="#FFD84D"/>'
+open(OUT+'/icons/favicon.svg','w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#111"/>{pills}</svg>')
+def svg(size, scale): return f'<body style="margin:0;background:#111"><svg width="{size}" height="{size}" viewBox="0 0 100 100" style="display:block"><rect width="100" height="100" fill="#111"/><g transform="translate(50 50) scale({scale}) translate(-50 -50)">{pills}</g></svg>'
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox']); pg=b.new_page()
+    for name,size,scale in (('icon-192.png',192,1),('icon-512.png',512,1),('maskable-512.png',512,.74),('apple-touch-icon.png',180,1)):
+        pg.set_viewport_size({'width':size,'height':size}); pg.set_content(svg(size,scale)); pg.screenshot(path=f'{OUT}/icons/{name}', clip={'x':0,'y':0,'width':size,'height':size})
+    b.close()
+shell=['./','index.html','manifest.webmanifest']+sorted('fonts/'+f for f in os.listdir(OUT+'/fonts') if f.endswith('.woff2'))+sorted('icons/'+f for f in os.listdir(OUT+'/icons'))
+h=hashlib.sha256()
+for f in shell[1:]: h.update(open(OUT+'/'+f,'rb').read())
+open(OUT+'/sw.js','w').write('''// Tracker: keeps the app usable without a connection. The page is fetched fresh when online, from the cache when not.
+const V = 'tracker-%s';
+const SHELL = %s;
+self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', e => {
+  const r = e.request;
+  if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
+  if (r.mode === 'navigate') {
+    e.respondWith(fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => { if (res.ok) { const copy = res.clone(); caches.open(V).then(c => c.put('index.html', copy)); } return res; }).catch(() => caches.match('index.html')));
+    return;
+  }
+  e.respondWith(caches.match(r).then(hit => hit || fetch(r)));
+});
+''' % (h.hexdigest()[:10], json.dumps(shell)))
+open(OUT+'/.nojekyll','w').write('')
+json.dump({'build':BUILD}, open(OUT+'/version.json','w'))
+open(OUT+'/README.md','w',encoding='utf-8').write('# Tracker\n\nDiario personale di allenamento, alimentazione e abitudini. È una pagina web installabile sul telefono.\n\nI dati di chi la usa restano nel browser del suo dispositivo: questa cartella contiene solo il codice dell\'app.\n\nI caratteri Bricolage Grotesque e DM Sans sono distribuiti con licenza SIL Open Font License; il testo della licenza è nella cartella `fonts`.\n')
+print('build',BUILD); print(sorted(os.listdir(OUT)), sorted(os.listdir(OUT+'/fonts')), sorted(os.listdir(OUT+'/icons')), sum(os.path.getsize(os.path.join(r,f)) for r,_,fs in os.walk(OUT) for f in fs)//1024, 'KB')
