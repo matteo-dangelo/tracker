@@ -11,8 +11,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tracker">
+<meta name="robots" content="noindex, nofollow, noarchive">
 <title>Tracker</title>
-<meta name="claude:search" content="Tracker è un diario personale per allenamento, alimentazione e abitudini. Ognuno crea le proprie sessioni, registra le serie in palestra, il peso, i pasti abituali, le abitudini e il sonno, e guarda gli andamenti nel tempo. Grafica pop a blocchi di colore pieni, pensata per il telefono. Workout tracker, fitness log, diario alimentare.">
 <style>
 @font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:600;font-display:swap;src:url('fonts/bricolage-grotesque-latin-600-normal.woff2') format('woff2')}
 @font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/bricolage-grotesque-latin-700-normal.woff2') format('woff2')}
@@ -786,7 +786,7 @@ function installCard() {
   const how = installEvt ? '' : ios ? ' In Safari tocca il tasto Condividi, poi «Aggiungi alla schermata Home».' : ' Apri il menu del browser e scegli «Aggiungi a schermata Home» o «Installa app».';
   return `<section class="card c3"><div class="tile-h"><h2 class="big t24">Metti Tracker tra le app</h2><button class="rnd ink sm" data-a="inst-x" aria-label="Non mostrare più">${ic('x', 18)}</button></div><p class="sub">Si apre a tutto schermo e funziona anche senza rete.${how}</p>${installEvt ? `<button class="btn ink" data-a="inst">Installa</button>` : ''}</section>`;
 }
-const BUILD = '8fdcab2997';   // filled in when the installable version is built; left as it is inside Claude
+const BUILD = '7fc5417da4';   // filled in when the installable version is built; left as it is inside Claude
 let newBuild = '', lastVerCheck = 0;
 function checkVersion() {   // has a newer version been put online while this page was open?
   if (inClaude || BUILD[0] === '%' || !/^https?:$/.test(location.protocol) || Date.now() - lastVerCheck < 15 * 60000) return;

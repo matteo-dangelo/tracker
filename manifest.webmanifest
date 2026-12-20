@@ -1,7 +1,6 @@
 {
  "name": "Tracker",
  "short_name": "Tracker",
- "description": "Diario personale di allenamento, alimentazione e abitudini.",
  "lang": "it",
  "start_url": "./",
  "scope": "./",
