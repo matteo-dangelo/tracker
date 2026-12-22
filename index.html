@@ -171,6 +171,16 @@ h1{font-family:var(--display);font-weight:800;font-size:46px;line-height:1;lette
 .ex-head{display:flex;align-items:center;gap:10px}
 .ex-n{width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--paper);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none}
 .ex-tools{display:flex;gap:8px;justify-content:flex-end}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.nums .ser{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between}
+.nums .ser label{font-size:15px}
+.st.c .in{width:60px;min-height:44px;padding:0;border:0;border-radius:12px;background:transparent;text-align:center;font-weight:700;font-size:20px}
+.tip{font-size:13px;color:var(--mute);margin-top:-4px}
+.we{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
+.we .k{font-size:13px;font-weight:700;color:var(--mute);text-align:center}
+.we .hd{font-size:13px;font-weight:700}
+.we .in{min-height:48px;padding:0 8px;text-align:center}
+.ex-head>b{font-size:17px;overflow-wrap:anywhere}
 
 /* forms */
 .field{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -262,7 +272,7 @@ button.pill-date::after{content:'';position:absolute;inset:-9px -6px}
 .note{white-space:pre-line;overflow-wrap:anywhere}
 .clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
 .lnk.l{align-self:flex-start;padding:0;margin-top:-10px}
-textarea.in.tx{min-height:52px;padding:13px 16px;font-family:var(--body);font-size:15px;line-height:1.35;resize:none}
+textarea.in.tx{min-height:52px;padding:13px 16px;font-family:var(--body);font-size:15px;line-height:1.35;resize:none;overflow:hidden}
 select.in{padding:0 12px}
 .in.sel{width:auto;min-width:150px;min-height:46px}
 .rnd.tg{background:var(--paper);border:2px solid var(--ink);color:transparent}
@@ -271,7 +281,7 @@ select.in{padding:0 12px}
 .imp-l .li{min-height:0;padding:10px 0;border-bottom:2px solid var(--line)}
 .imp-l .li:last-child{border-bottom:0;padding-bottom:0}
 .imp-l small.wn{color:var(--ink);font-weight:700}
-.imp-l small.nt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:2px}
+.imp-l small.nt{margin-top:2px;overflow-wrap:anywhere}
 label.btn{cursor:pointer}
 .vh:focus-visible+label.btn{outline:3px solid var(--ink);outline-offset:2px}
 label.btn.wait{opacity:.5;pointer-events:none}
@@ -315,7 +325,11 @@ label.btn.wait{opacity:.5;pointer-events:none}
   .main[data-v=session] fieldset.card{display:grid;grid-template-columns:minmax(0,1fr) 250px 150px;grid-template-areas:"head nums nums" "note rest tools";gap:12px 16px;align-items:start;padding:18px 22px}
   .main[data-v=session] .ex-head{grid-area:head;align-self:end}
   .main[data-v=session] fieldset textarea.in{grid-area:note}
-  .main[data-v=session] .grid3{grid-area:nums}
+  .main[data-v=session] .nums{grid-area:nums;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)}
+  .main[data-v=session] .nums .ser{grid-column:auto;flex-direction:column;align-items:stretch;justify-content:flex-start}
+  .main[data-v=session] .nums .ser label{font-size:13px}
+  .main[data-v=session] .nums .ser .st{min-height:52px}
+  .main:is([data-v=plan],[data-v=wedit])>*{width:100%;max-width:640px;align-self:center}
   .main[data-v=session] fieldset .st-row{grid-area:rest;flex-wrap:nowrap;gap:10px;min-height:52px}
   .main[data-v=session] .ex-tools{grid-area:tools;min-height:52px;align-items:center}
   .cols.imp{grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:40px}
@@ -983,7 +997,7 @@ function installCard() {
   const how = installEvt ? '' : ios ? ' In Safari tocca il tasto Condividi, poi «Aggiungi alla schermata Home».' : ' Apri il menu del browser e scegli «Aggiungi a schermata Home» o «Installa app».';
   return `<section class="card c3"><div class="tile-h"><h2 class="big t24">Metti Tracker tra le app</h2><button class="rnd ink sm" data-a="inst-x" aria-label="Non mostrare più">${ic('x', 18)}</button></div><p class="sub">Si apre a tutto schermo e funziona anche senza rete.${how}</p>${installEvt ? `<button class="btn ink" data-a="inst">Installa</button>` : ''}</section>`;
 }
-const BUILD = '0d9701591b';   // filled in when the installable version is built; left as it is inside Claude
+const BUILD = 'a46dc7bda9';   // filled in when the installable version is built; left as it is inside Claude
 const GATE = '{"s":"2b66HkjpPkyAo2Y30FnqqA==","h":"omAXdatIPznAzrVdlH44H1P5UzcklP8k7QtK3SFnwk0","n":600000}';     // filled in when the installable version is built, with a salt and a slow fingerprint of the invitation code, never the code itself; left as it is inside Claude
 const gate = {                // the app is for the people who were given the code: a device that has never been used asks for it once, before anything else
   needed() { if (GATE.charAt(0) === '%' || !GATE || D.settings.done) return false; try { return !localStorage.getItem('tracker:ok'); } catch (e) { return false; } },
@@ -1050,7 +1064,7 @@ function restBar() {
   return `<div class="info c3" id="rest"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11" fill="none" stroke="rgba(17,17,17,.18)" stroke-width="4"/><circle id="rest-ring" cx="14" cy="14" r="11" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round" stroke-dasharray="69.1" stroke-dashoffset="${off}" transform="rotate(-90 14 14)"/></svg><span class="eyebrow xs">Recupero</span><b id="rest-t">${mmss(left)}</b><button class="btn text" data-a="rest-skip">Salta</button></div>`;
 }
 function restStop() { clearInterval(restT); restT = 0; restEnd = 0; }
-const restOf = e => e && e.rest > 0 ? e.rest : (D.settings.rest || 0);   // an exercise with its own rest uses it, the others the general one
+const restOf = e => D.settings.norest ? 0 : (e && e.rest > 0 ? e.rest : (D.settings.rest || 0));   // an exercise with its own rest uses it, the others the general one; switched off in the settings, nobody has one
 function restStart(sec) {
   restStop(); if (!sec) return;
   restTotal = sec; restEnd = Date.now() + sec * 1000;
@@ -1122,35 +1136,49 @@ function nextSession() {
 function lastSets(exId) { for (const w of allWorkouts()) { const e = w.ex.find(x => x.id === exId && x.sets && x.sets.length); if (e) return { d: w.d, sets: e.sets }; } return null; }
 function refSets(r) { const out = (Array.isArray(r) ? r : []).filter(s => Array.isArray(s) && s.length === 2 && isFinite(s[0]) && s[0] >= 0 && isFinite(s[1]) && s[1] >= 1).slice(0, 12).map(s => [+s[0], Math.round(+s[1])]); return out.length ? out : null; }
 /* next step for an exercise: one more repetition on the weakest set; once every set reaches the top of the range, more weight */
-function suggest(e, last, step) {
-  if (!last || !last.length) return null;
-  const n = Math.max(1, e.n || last.length), rmin = e.rmin || null, rmax = e.rmax || e.rmin || null;
-  const base = []; for (let j = 0; j < n; j++) base.push((last[j] || last[last.length - 1]).slice());
-  const kg0 = base[0][0];
-  const allTop = rmax != null && last.length >= n && base.every(s => s[1] >= rmax && s[0] >= kg0);
-  if (allTop && kg0 > 0) return base.map(() => [Math.round((kg0 + step) * 100) / 100, rmin || rmax]);
-  let k = 0; for (let j = 1; j < n; j++) if (base[j][1] < base[k][1]) k = j;
-  if (rmax == null || base[k][1] < rmax || kg0 === 0) base[k][1] += 1;
-  return base;
+function suggest(e, last, step) {                                       // today's load for every set and the range of repetitions to stay in
+  const lo = e.rmin || null, hi = e.rmax || lo;                           // each set is judged on the same set of last time: the first goes up as soon as it reaches the top of the range, without waiting for the others, which normally lose a repetition or two
+  if (!last || !last.length) return lo ? { kgs: [], lo, hi } : null;
+  const grid = x => Math.floor(x / step + 1e-6) * step;
+  return { lo, hi, kgs: last.map(x => { const kg0 = x[0], r = x[1]; if (!(kg0 > 0)) return 0; if (lo == null) return kg0;
+    const kg = r < lo ? Math.min(kg0 - step, grid(kg0 * (30 + r) / (30 + lo)))        // below the range: lighter, by as much as the missing repetitions are worth
+      : r >= hi ? Math.max(kg0 + step, grid(kg0 * (30 + r) / (30 + hi))) : kg0;       // at the top of the range or beyond: heavier
+    return kg > 0 ? Math.round(kg * 100) / 100 : kg0; }) };
+}
+const aimOf = o => o.aim !== undefined ? o.aim : suggest(o, o.last, D.settings.step || 2.5);   // a workout begun before this version carries no aim: it is worked out from what it knows
+const aimKg = (a, j) => a && a.kgs && a.kgs.length ? a.kgs[Math.min(j, a.kgs.length - 1)] : null;   // the load for set j; past the sets of last time, that of the last one
+const rangeText = (lo, hi) => lo == null ? '' : lo === hi ? String(lo) : lo + '-' + hi;
+function aimText(a, n) {                                                 // "50 kg × 6-8"; "52,5 kg, poi 50 kg × 6-8" when the sets after the first go back down; one load per set when they are all different
+  const r = rangeText(a.lo, a.hi), ks = []; for (let j = 0; j < Math.max(1, n); j++) { const k = aimKg(a, j); if (k != null) ks.push(k); }
+  if (!ks.some(k => k > 0)) return r ? r + ' ripetizioni' : '';
+  const f = k => fmt(k, 2), tail = ks.slice(1);
+  return (ks.every(k => k === ks[0]) ? f(ks[0]) + ' kg' : tail.every(k => k === tail[0]) ? f(ks[0]) + ' kg, poi ' + f(tail[0]) + ' kg' : ks.map(f).join(' · ') + ' kg') + (r ? ' × ' + r : '');
 }
 function setsText(sets) {
   if (!sets || !sets.length) return '';
   const same = sets.every(s => s[0] === sets[0][0]);
   return same ? fmt(sets[0][0], 2) + ' kg × ' + sets.map(s => s[1]).join(' · ') : sets.map(s => fmt(s[0], 2) + '×' + s[1]).join(' · ');
 }
-function presetNext(o) {
-  const j = o.sets.length, guide = o.tip || o.last, g = guide && (guide[j] || guide[guide.length - 1]), prev = j ? o.sets[j - 1] : null;
-  o.kg = prev ? prev[0] : (g ? g[0] : (o.kg || 0));
-  o.reps = g ? g[1] : (prev ? prev[1] : (o.reps || o.rmin || 10));
+function presetNext(o) {                                                // what the next set starts from: the load of the set before, or today's; the repetitions of last time when the load is the same
+  const j = o.sets.length, prev = j ? o.sets[j - 1] : null, a = aimOf(o), k = aimKg(a, j), kp = j ? aimKg(a, j - 1) : null, l = o.last && o.last.length ? (o.last[j] || o.last[o.last.length - 1]) : null;
+  o.kg = prev && (k == null || k === kp) ? prev[0] : (k != null ? k : (l ? l[0] : (o.kg || 0)));   // where today's loads change from one set to the next, the new one; otherwise what was just lifted
+  o.reps = l && l[0] === o.kg ? l[1] : (prev ? prev[1] : (o.rmin || (l ? l[1] : (o.reps || 10))));
+}
+function liveEx(e) {                                                     // one exercise as a workout uses it: the numbers of the session plus what was done last time
+  const last = lastSets(e.id), ref = last ? null : refSets(e.ref), base = last ? last.sets : ref;   // loads brought in from a spreadsheet stand in for "last time" until a real workout exists; they never count for records or charts
+  const o = { id: e.id, name: e.name, note: e.note || '', n: e.n || 1, rmin: e.rmin || null, rmax: e.rmax || null, rest: e.rest > 0 ? e.rest : 0, sets: [], last: base, ref: !!ref, aim: suggest(e, base, D.settings.step || 2.5), bs: exHistory(e.id).reduce((a, x) => Math.max(a, score(x.top)), 0), kg: 0, reps: e.rmin || 10 };
+  presetNext(o); return o;
+}
+function knownEx(k, sid) {                                               // an exercise already known under this name: in the session itself first, then in the others, then in past workouts
+  const own = D.plan.sessions.find(x => x.id === sid);
+  for (const x of (own ? [own] : []).concat(D.plan.sessions)) for (const e of x.ex) if (keyOf(e.name) === k) return e;
+  for (const w of allWorkouts()) for (const e of w.ex) if (keyOf(e.name) === k) return e;
+  return null;
 }
 function startSession(id, day) {
   const s = D.plan.sessions.find(x => x.id === id); if (!s || !s.ex.length) return;
-  const step = D.settings.step || 2.5; impUndo = null;
-  D.live.w = { sid: s.id, name: s.name, d: day || dayKey(), retro: !!day, t: Date.now(), i: 0, ex: s.ex.map(e => {
-    const last = lastSets(e.id), ref = last ? null : refSets(e.ref), base = last ? last.sets : ref;   // loads brought in from a spreadsheet stand in for "last time" until a real workout exists; they never count for records or charts
-    const o = { id: e.id, name: e.name, note: e.note || '', n: e.n || 1, rmin: e.rmin || null, rmax: e.rmax || null, rest: e.rest > 0 ? e.rest : 0, sets: [], last: base, ref: !!ref, tip: suggest(e, base, step), bs: exHistory(e.id).reduce((a, x) => Math.max(a, score(x.top)), 0), kg: 0, reps: e.rmin || 10 };
-    presetNext(o); return o;
-  }) };
+  impUndo = null;
+  D.live.w = { sid: s.id, name: s.name, d: day || dayKey(), retro: !!day, t: Date.now(), i: 0, ex: s.ex.map(liveEx) };
   touch('live'); ui.view = { t: 'workout', edit: null, more: false }; goTop = true;
 }
 function exportAll() {
@@ -1460,16 +1488,25 @@ function vAll() {
   if (!D.settings.mod.w) return h + (wide() ? `<div class="cols one"><div class="col">${actsSection()}</div></div>` : actsSection());
   let a = '', b = '';
   if (L) a += `<section class="card c1"><div class="eyebrow">In corso</div><h2 class="big t32">${esc(L.name)}</h2><button class="btn paper" data-a="resume">Riprendi ${ic('arrow')}</button></section>`;
-  a += `<div class="mrow"><h2 class="sec grow">Le tue sessioni</h2>${sortBtn('ses', ses.length)}</div>`;
+  a += `<h2 class="sec">Le tue sessioni</h2>`;
   if (!ses.length) a += `<p class="hint">Qui trovi gli allenamenti che crei, per esempio uno per ogni giorno della tua settimana.</p>`;
-  else a += `<div class="stack">${ses.map((s, i) => { const last = all.find(w => w.sid === s.id); return `<article class="card soft row-card"><div class="grow"><h3 class="big t24">${esc(s.name)}</h3><p class="sub">${plural(s.ex.length, 'esercizio', 'esercizi')}${last ? ' · ' + esc(shortDay(last.d)) : ''}</p></div>
-      ${ui.sort === 'ses' ? moveBtns('ses', i, ses.length, s.name) : `<button class="rnd line" data-a="ses-edit" data-id="${esc(s.id)}" aria-label="Modifica ${esc(s.name)}">${ic('edit')}</button>
-      <button class="rnd ink" data-a="ses-start" data-id="${esc(s.id)}" aria-label="Inizia ${esc(s.name)}" ${s.ex.length ? '' : 'disabled'}>${ic('arrow')}</button>`}</article>`; }).join('')}</div>${ses.length > 1 ? `<p class="hint">L'ordine è anche quello in cui le sessioni ti vengono proposte.</p>` : ''}`;
-  if (impUndo && impUndo.u === D.plan.u) a += `<div class="info soft"><span>${impUndo.n === 1 ? 'Una sessione importata' : impUndo.n + ' sessioni importate'} dal foglio</span><button class="btn text" data-a="imp-undo">Annulla</button></div>`;
-  a += `<button class="btn line" data-a="ses-new">${ic('plus')} Nuova sessione</button><button class="btn text" data-a="imp-open">Importa da un foglio di calcolo</button>`;
+  else a += `<div class="stack">${ses.map(s => { const last = all.find(w => w.sid === s.id); return `<article class="card soft row-card"><div class="grow"><h3 class="big t24">${esc(s.name)}</h3><p class="sub">${plural(s.ex.length, 'esercizio', 'esercizi')}${last ? ' · ' + esc(shortDay(last.d)) : ''}</p></div>
+      <button class="rnd ink" data-a="ses-start" data-id="${esc(s.id)}" aria-label="Inizia ${esc(s.name)}" ${s.ex.length ? '' : 'disabled'}>${ic('arrow')}</button></article>`; }).join('')}</div>`;
+  a += impInfo() + `<button class="opt" data-a="plan"><span class="grow"><b>Pianificazione</b><small>${ses.length ? 'Crea, modifica e riordina le sessioni. Quello che cambi lì resta, da quel momento in poi.' : 'Crea la tua prima sessione, a mano o da un foglio di calcolo.'}</small></span>${ic('next', 18)}</button>`;
   if (all.length) b += `<h2 class="sec">Ultimi allenamenti</h2><div class="list">${all.slice(0, 10).map(w => `<button class="li" data-a="w-detail" data-id="${esc(w.id)}"><span class="grow"><b>${esc(w.name)}</b><small>${esc(longDay(w.d))}</small></span><span class="num">${plural(w.ex.reduce((a, e) => a + e.sets.length, 0), 'serie', 'serie')}</span>${ic('next', 18)}</button>`).join('')}</div>`;
   if (D.settings.mod.a) b += actsSection();
   return h + (wide() ? `<div class="cols${b ? '' : ' one'}"><div class="col">${a}</div>${b ? `<div class="col">${b}</div>` : ''}</div>` : a + b);
+}
+const impInfo = () => impUndo && impUndo.u === D.plan.u ? `<div class="info soft"><span>${impUndo.n === 1 ? 'Una sessione importata' : impUndo.n + ' sessioni importate'} dal foglio</span><button class="btn text" data-a="imp-undo">Annulla</button></div>` : '';
+function vPlan() {                                                       // lasting changes to the sessions, kept apart from what is changed during one workout
+  const ses = D.plan.sessions, nEx = ses.reduce((a, x) => a + x.ex.length, 0);
+  return `<header class="bar"><button class="rnd ink" data-a="back" aria-label="Indietro">${ic('back', 22, 2.6)}</button><span class="bar-t">Pianificazione</span></header>
+    <h1>Le tue sessioni</h1><p class="hint">Quello che cambi qui resta: vale per tutti i prossimi allenamenti. Le modifiche fatte durante un allenamento valgono solo per quella volta.</p>
+    ${ses.length ? `<div class="mrow"><p class="sub grow">${plural(ses.length, 'sessione', 'sessioni')} · ${plural(nEx, 'esercizio', 'esercizi')}</p>${sortBtn('ses', ses.length)}</div>
+    <div class="stack">${ses.map((x, i) => `<article class="card soft row-card"><div class="grow"><h3 class="big t24">${esc(x.name)}</h3><p class="sub">${plural(x.ex.length, 'esercizio', 'esercizi')} · ${plural(x.ex.reduce((a, e) => a + (e.n || 1), 0), 'serie', 'serie')}</p></div>
+      ${ui.sort === 'ses' ? moveBtns('ses', i, ses.length, x.name) : `<button class="rnd line" data-a="ses-edit" data-id="${esc(x.id)}" aria-label="Modifica ${esc(x.name)}">${ic('edit')}</button>`}</article>`).join('')}</div>
+    ${ses.length > 1 ? `<p class="hint">L'ordine è anche quello in cui le sessioni ti vengono proposte.</p>` : ''}` : `<p class="hint">Non hai ancora sessioni. Creane una per ogni giorno della tua settimana.</p>`}
+    ${impInfo()}<button class="btn line" data-a="ses-new">${ic('plus')} Nuova sessione</button><button class="btn text" data-a="imp-open">Importa da un foglio di calcolo</button>`;
 }
 function actsSection() {
   const acts = allActs();
@@ -1489,8 +1526,8 @@ function vSession() {
     <div class="stack">${d.ex.map((e, i) => `<fieldset class="card soft"><legend class="vh">Esercizio ${i + 1}</legend>
       <div class="ex-head"><span class="ex-n" aria-hidden="true">${i + 1}</span><input class="in" id="ex-name-${i}" data-f="view.draft.ex.${i}.name" value="${esc(e.name)}" placeholder="Nome dell'esercizio" aria-label="Nome dell'esercizio ${i + 1}" maxlength="60" autocomplete="off"></div>
       <textarea class="in tx" id="ex-note-${i}" data-f="view.draft.ex.${i}.note" rows="${rows(e.note)}" placeholder="Nota, per esempio la regolazione del sedile" aria-label="Nota per l'esercizio ${i + 1}" maxlength="${NOTE_MAX}" autocomplete="off">${esc(e.note || '')}</textarea>
-      <div class="grid3">${numIn(i, 'n', 'Serie', e.n)}${numIn(i, 'rmin', 'Ripetizioni da', e.rmin)}${numIn(i, 'rmax', 'a', e.rmax)}</div>
-      ${restSel(i, e.rest || null)}
+      <div class="nums"><div class="field ser"><label for="ex-n-${i}">Serie</label><div class="st c"><button class="rnd line sm" data-a="ex-n" data-i="${i}" data-d="-1" aria-label="Una serie in meno per l'esercizio ${i + 1}">${ic('minus', 18, 2.8)}</button><input class="in" id="ex-n-${i}" data-f="view.draft.ex.${i}.n" data-num inputmode="numeric" autocomplete="off" value="${e.n == null ? '' : esc(e.n)}"><button class="rnd line sm" data-a="ex-n" data-i="${i}" data-d="1" aria-label="Una serie in più per l'esercizio ${i + 1}">${ic('plus', 18, 2.8)}</button></div></div>${numIn(i, 'rmin', 'Ripetizioni da', e.rmin)}${numIn(i, 'rmax', 'a', e.rmax)}</div>
+      ${D.settings.norest ? '' : restSel(i, e.rest || null)}
       <div class="ex-tools"><button class="rnd line sm" data-a="ex-move" data-i="${i}" data-d="-1" aria-label="Sposta su" ${i ? '' : 'disabled'}>${ic('up', 18)}</button><button class="rnd line sm" data-a="ex-move" data-i="${i}" data-d="1" aria-label="Sposta giù" ${i < d.ex.length - 1 ? '' : 'disabled'}>${ic('down', 18)}</button><button class="rnd line sm" data-a="ex-del" data-i="${i}" aria-label="Togli esercizio ${i + 1}">${ic('trash', 18, 2)}</button></div></fieldset>`).join('')}</div>
     <button class="btn line" data-a="ex-add">${ic('plus')} Aggiungi esercizio</button>
     <button class="btn ink" data-a="ses-save">${fromImp ? 'Conferma le modifiche' : 'Salva sessione'}</button>
@@ -1500,7 +1537,7 @@ function vSession() {
 function vImport() {
   const m = imp, on = m.sessions.filter(s => s.on && s.ex.length), nEx = on.reduce((a, s) => a + s.ex.length, 0), chk = on.reduce((a, s) => a + s.ex.filter(e => e.chk).length, 0);
   const has = name => D.plan.sessions.some(x => keyOf(x.name) === keyOf(name)), same = on.filter(s => has(s.name)).length, anyRef = m.sessions.some(s => s.ex.some(e => e.ref));
-  const line = e => plural(e.n, 'serie', 'serie') + ' · ' + (e.rmin === e.rmax ? e.rmin : e.rmin + '-' + e.rmax) + ' ripetizioni' + (e.rest ? ' · recupero ' + mmss(e.rest) : '');
+  const line = e => plural(e.n, 'serie', 'serie') + ' · ' + (e.rmin === e.rmax ? e.rmin : e.rmin + '-' + e.rmax) + ' ripetizioni' + (e.rest && !D.settings.norest ? ' · recupero ' + mmss(e.rest) : '');
   let h = `<header class="bar"><button class="rnd ink" data-a="back" aria-label="Indietro senza importare">${ic('back', 22, 2.6)}</button><span class="bar-t">Importa sessioni</span></header>
     <h1>Dal tuo foglio</h1><p class="hint">Ho letto ${plural(m.sessions.length, 'sessione', 'sessioni')}${m.src.sheets.length > 1 ? ' nel foglio «' + esc(m.src.sheets[m.cur].name) + '»' : ''}. Togli quelle che non ti servono e correggi ciò che non torna: non cambia nulla finché non confermi.</p>`;
   if (m.src.sheets.length > 1) h += `<div class="field"><label for="imp-sheet">Foglio del file</label><select class="in" id="imp-sheet" data-chg="imp-sheet">${m.src.sheets.map((s, i) => `<option value="${i}"${i === m.cur ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>`;
@@ -1524,19 +1561,20 @@ function vWorkout() {
   const done = e.sets.length, target = e.n || 1, editing = v.edit != null, full = done >= target && !v.more && !editing;
   const segs = L.ex.map((x, i) => `<button class="seg ${x.sets.length >= (x.n || 1) ? 'on' : ''} ${i === L.i ? 'cur' : ''}" data-a="w-go" data-i="${i}" aria-label="Vai a ${esc(x.name)}"></button>`).join('');
   const chips = e.sets.map((s, j) => `<button class="chip ${v.edit === j ? 'sel' : ''}${just === 'set-' + j ? ' pop' : ''}" data-a="w-edit" data-i="${j}" aria-label="Modifica la serie ${j + 1}"><span class="chip-h">Serie ${j + 1} ${ic('check', 14, 3.6)}</span><span class="chip-v">${fmt(s[0], 2)}×${s[1]}</span></button>`).join('');
-  const cur = (!full && !editing) ? `<div class="chip cur"><span class="chip-h">Serie ${done + 1}</span><span class="chip-v" id="cur-chip">${fmt(num(e.kg) || 0, 2)}×${num(e.reps) || 0}</span></div>` : '';
+  const cur = (!full && !editing) ? `<div class="chip cur"><span class="chip-h">Serie ${done + 1}${done < target ? ' di ' + target : ''}</span><span class="chip-v" id="cur-chip">${fmt(num(e.kg) || 0, 2)}×${num(e.reps) || 0}</span></div>` : '';
   const stepper = (k, label, val, less, more) => `<div class="st-row"><label for="w-${k}">${label}</label><div class="st"><button class="rnd ink" data-hold data-a="w-step" data-k="${k}" data-d="-1" aria-label="${less}">${ic('minus', 20, 2.8)}</button><input class="st-in" id="w-${k}" data-w="${k}" inputmode="decimal" autocomplete="off" value="${esc(val)}"><button class="rnd ink" data-hold data-a="w-step" data-k="${k}" data-d="1" aria-label="${more}">${ic('plus', 20, 2.8)}</button></div></div>`;
-  const nx = L.ex[L.i + 1], st = fmt(D.settings.step || 2.5, 2);
+  const nx = L.ex[L.i + 1], st = fmt(D.settings.step || 2.5, 2), aim = aimOf(e), have = new Set(L.ex.map(x => x.id)), others = D.plan.sessions.some(x => x.ex.some(y => !have.has(y.id)));
   const long = !!e.note && (e.note.length > 150 || e.note.split('\n').length > 4), open = v.note === L.i;   // a long note shows four lines until it is opened
   let h = `<header class="bar"><button class="rnd ink" data-a="back" aria-label="Esci dall'allenamento, resta in corso">${ic('back', 22, 2.6)}</button><div class="segs">${segs}</div><b>${L.i + 1} di ${n}</b></header>
     <h1>${esc(e.name)}</h1>${e.note ? `<p class="hint note${long && !open ? ' clamp' : ''}" id="w-note">${esc(e.note)}</p>${long ? `<button class="lnk l" data-a="w-note" aria-expanded="${open}" aria-controls="w-note">${open ? 'Riduci la nota' : 'Leggi tutta la nota'}</button>` : ''}` : ''}
-    <div class="stack s8"><div class="info soft"><span class="eyebrow xs">${e.ref ? 'Dal tuo foglio' : 'Volta scorsa'}</span><b>${e.last ? esc(setsText(e.last)) : 'Prima volta'}</b></div>${e.tip ? `<div class="info c3"><span class="eyebrow xs">Oggi prova</span><b>${esc(setsText(e.tip))}</b></div>` : ''}</div>
-    ${chips || cur ? `<div class="chips">${chips}${cur}</div>` : ''}${restBar()}`;
+    <div class="stack s8"><div class="info soft"><span class="eyebrow xs">${e.ref ? 'Dal tuo foglio' : 'Volta scorsa'}</span><b>${e.last ? esc(setsText(e.last)) : 'Prima volta'}</b></div>${aim && aimText(aim, target) ? `<div class="info c3"><span class="eyebrow xs">Oggi prova</span><b>${esc(aimText(aim, target))}</b></div>` : ''}</div>
+    ${chips || cur ? `<div class="chips">${chips}${cur}</div>` : ''}${chips && !editing ? `<p class="tip">Tocca una serie salvata per correggerla o eliminarla.</p>` : ''}${restBar()}`;
   if (full) h += `<button class="btn ink" data-a="${nx ? 'w-next' : 'w-end'}">${nx ? 'Prossimo: ' + esc(nx.name) : 'Termina allenamento'} ${ic('arrow')}</button><button class="btn line" data-a="w-more">${ic('plus')} Aggiungi un'altra serie</button>`;
   else h += `<section class="card c2">${stepper('kg', 'Peso, kg', fmt(num(e.kg) || 0, 2), 'Togli ' + st + ' kg', 'Aggiungi ' + st + ' kg')}${stepper('reps', 'Ripetizioni', num(e.reps) || 0, 'Una ripetizione in meno', 'Una ripetizione in più')}</section>
     <button class="btn ink" data-a="w-save">${editing ? 'Aggiorna la serie ' + (v.edit + 1) : 'Salva serie ' + (done + 1)}</button>
-    ${editing ? `<div class="grid2"><button class="btn line" data-a="w-edit-cancel">Annulla</button><button class="btn line bad" data-a="w-set-del">Elimina serie</button></div>` : ''}`;
+    ${editing ? `<div class="grid2"><button class="btn line" data-a="w-edit-cancel">Annulla</button><button class="btn line bad" data-a="w-set-del">Elimina serie</button></div>` : ''}${!editing && target > Math.max(done, 1) ? `<button class="btn text" data-a="w-less">Togli una serie solo stavolta: ${target - 1} invece di ${target}</button>` : ''}`;
   if (!full && nx) h += `<button class="li" data-a="w-next"><span class="grow"><small>Poi</small><b>${esc(nx.name)}</b></span>${ic('next', 18)}</button>`;
+  if (!e.sets.length && !editing && others) h += `<button class="btn text" data-a="w-swap">Sostituisci l'esercizio solo stavolta</button>`;
   h += `<button class="btn text" data-a="w-addex">Aggiungi un esercizio</button>`;
   if (!(full && !nx)) h += `<button class="btn text" data-a="w-end">Termina allenamento</button>`;
   if (!wide()) return h;
@@ -1611,7 +1649,8 @@ const SHEETS = {
         <h3 class="sec">Ordine nella pagina Oggi</h3><div class="list">${order.map((k, i) => `<div class="li"><span class="grow"><b>${names[k]}</b></span><button class="rnd line sm" data-a="set-order" data-k="${k}" data-d="-1" aria-label="Sposta ${names[k]} più in alto" ${i ? '' : 'disabled'}>${ic('up', 18)}</button><button class="rnd line sm" data-a="set-order" data-k="${k}" data-d="1" aria-label="Sposta ${names[k]} più in basso" ${i < order.length - 1 ? '' : 'disabled'}>${ic('down', 18)}</button></div>`).join('')}</div>`)}
       ${st.mod.w || st.mod.a ? grp('train', 'Allenamento', 'Obiettivo: ' + st.goal + ' a settimana', `<h3 class="sec">Allenamenti a settimana</h3>` + choice('Allenamenti a settimana', 'set-goal', [1, 2, 3, 4, 5, 6, 7].map(n => [n, n]), st.goal)
         + (st.mod.w ? `<h3 class="sec">Scatto del peso</h3><p class="hint">Di quanti chili cambia il peso con i tasti più e meno.</p>` + choice('Scatto del peso in chili', 'set-step', [0.5, 1, 1.25, 2.5, 5].map(n => [n, fmt(n, 2)]), st.step)
-        + `<h3 class="sec">Recupero tra le serie</h3><p class="hint">Un conto alla rovescia parte dopo ogni serie salvata. Gli esercizi con un recupero proprio usano il loro.</p>` + choice('Recupero tra le serie', 'set-rest', [[0, 'No'], [60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']], st.rest || 0) : '')) : ''}
+        + `<h3 class="sec">Recupero tra le serie</h3><button class="opt k3" data-a="set-norest" aria-pressed="${!st.norest}"><span class="grow"><b>Usa il recupero</b><small>${st.norest ? 'Spento: niente conto alla rovescia e nessun recupero nelle sessioni.' : 'Un conto alla rovescia parte dopo ogni serie salvata.'}</small></span><span class="tick">${ic('check', 16, 3.4)}</span></button>`
+        + (st.norest ? '' : `<p class="hint">Quanto dura per gli esercizi che non hanno un recupero proprio.</p>` + choice('Durata del recupero', 'set-rest', [[0, 'No'], [60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']], st.rest || 0)) : '')) : ''}
       ${grp('data', 'Dati', c === 'on' ? 'Salvati nel tuo account' : online.S ? 'Copia online attiva' : 'Salvati su questo dispositivo', `<p class="status">${online.S && c !== 'on' ? onlineLine() : status}</p>${online.can() ? `<button class="btn line" data-a="online">Copia online</button>` : ''}<button class="btn line" data-a="backup">Copia di sicurezza</button>`)}
       ${grp('more', 'Altro', online.S && online.state === 'on' ? 'Nome, chiave di collegamento' : 'Nome', `<div class="field"><label for="set-name">Il tuo nome</label><input class="in" id="set-name" data-f="sheet.name" value="${esc(s.name)}" maxlength="24" autocomplete="given-name"></div>${online.S && online.state === 'on' ? `<button class="btn text" data-a="online" data-v="newkey">Crea una nuova chiave di collegamento</button>` : ''}`)}
       <button class="btn ink" data-a="set-done">Fatto</button>`;
@@ -1649,7 +1688,7 @@ const SHEETS = {
   detail(s) {
     const w = allWorkouts().find(x => x.id === s.id); if (!w) return head('Allenamento');
     return head(esc(w.name)) + `<p class="hint">${esc(longDay(w.d))}</p><div class="list">${w.ex.map(e => `<div class="li"><span class="grow"><b>${esc(e.name)}</b><small>${esc(setsText(e.sets))}</small></span></div>`).join('')}</div>
-      <button class="btn text bad" data-a="w-del" data-id="${esc(w.id)}">Elimina questo allenamento</button>`;
+      <button class="btn line" data-a="wd-edit" data-id="${esc(w.id)}">${ic('edit')} Modifica</button><button class="btn text bad" data-a="w-del" data-id="${esc(w.id)}">Elimina questo allenamento</button>`;
   },
   act(s) {
     const f = s.draft, names = Array.from(new Set(allActs().map(a => a.n))).slice(0, 6);
@@ -1694,10 +1733,16 @@ const SHEETS = {
   },
   addex(s) {
     const f = s.draft, numIn = (k, label) => `<div class="field"><label for="ax-${k}">${label}</label><input class="in" id="ax-${k}" data-f="sheet.draft.${k}" data-num inputmode="numeric" autocomplete="off" value="${f[k] == null ? '' : esc(f[k])}"></div>`;
-    return head('Aggiungi un esercizio') + `<p class="hint">Vale per l'allenamento di oggi. Per averlo sempre, aggiungilo alla sessione.</p>
+    return head('Aggiungi un esercizio') + `<p class="hint">Vale solo per questo allenamento: la sessione salvata non cambia. Per averlo sempre, aggiungilo dalla Pianificazione.</p>
       <div class="field"><label for="ax-name">Nome dell'esercizio</label><input class="in" id="ax-name" data-f="sheet.draft.name" value="${esc(f.name)}" maxlength="60" autocomplete="off"></div>
       <div class="grid3">${numIn('n', 'Serie')}${numIn('rmin', 'Ripetizioni da')}${numIn('rmax', 'a')}</div>
       <button class="btn ink" data-a="w-addex-save">Aggiungi</button>`;
+  },
+  swap() {
+    const L = D.live.w, cur = curEx(); if (!L || !cur) return head('Sostituisci l\'esercizio');
+    const have = new Set(L.ex.map(x => x.id)), groups = D.plan.sessions.map(x => ({ name: x.name, ex: x.ex.filter(e => !have.has(e.id)) })).filter(g => g.ex.length);
+    return head('Sostituisci l\'esercizio') + `<p class="hint">Al posto di ${esc(cur.name)}, solo per questo allenamento: le sessioni salvate non cambiano.</p>
+      ${groups.map(g => `<h3 class="sec">${esc(g.name)}</h3><div class="list">${g.ex.map(e => `<button class="li" data-a="w-swap-do" data-id="${esc(e.id)}"><span class="grow"><b>${esc(e.name)}</b><small>${plural(e.n || 1, 'serie', 'serie')}${e.rmin ? ' · ' + rangeText(e.rmin, e.rmax || e.rmin) + ' ripetizioni' : ''}</small></span>${ic('next', 18)}</button>`).join('')}</div>`).join('')}`;
   },
   backup(s) {
     return head('Copia di sicurezza') + `<p class="hint">Questo testo contiene tutti i tuoi dati. Conservalo dove vuoi, per esempio in una nota o tra i tuoi file.</p>
@@ -1735,7 +1780,7 @@ const SHEETS = {
       ${s.paste == null ? `<button class="btn text" data-a="imp-paste">Non hai il file? Incolla le celle</button>` : `<div class="field"><label for="imp-in">Celle copiate dal foglio, intestazioni comprese</label><textarea class="in" id="imp-in" data-f="sheet.paste">${esc(s.paste)}</textarea></div><button class="btn line" data-a="imp-text">Leggi le celle</button>`}`;
   }
 };
-const SHEET_NAMES = { online: 'Copia online', imp: 'Importa da un foglio', settings: 'Impostazioni', weight: 'Peso', meal: 'Pasto', extra: 'Pasto di oggi', targets: 'Obiettivi del giorno', confirm: 'Conferma', detail: 'Allenamento', backup: 'Copia di sicurezza', act: 'Attività', acts: 'Attività', habits: 'Abitudini', exd: 'Esercizio', addex: 'Aggiungi un esercizio', cal: 'Calendario', retro: 'Scegli un allenamento' };
+const SHEET_NAMES = { online: 'Copia online', imp: 'Importa da un foglio', settings: 'Impostazioni', weight: 'Peso', meal: 'Pasto', extra: 'Pasto di oggi', targets: 'Obiettivi del giorno', confirm: 'Conferma', detail: 'Allenamento', backup: 'Copia di sicurezza', act: 'Attività', acts: 'Attività', habits: 'Abitudini', exd: 'Esercizio', addex: 'Aggiungi un esercizio', swap: 'Sostituisci l\'esercizio', cal: 'Calendario', retro: 'Scegli un allenamento' };
 
 /* ---------- render ---------- */
 function vStats() {
@@ -1781,7 +1826,7 @@ function vCibo() {
   return `<header class="top"><h1>${both ? 'Alimentazione' : show === 'peso' ? 'Peso' : 'Pasti'}</h1></header>` + (both ? `<div class="seg2" role="group" aria-label="Pasti o peso"><button class="ch" data-a="go-cibo" data-v="pasti" aria-pressed="${show === 'pasti'}">Pasti</button><button class="ch" data-a="go-cibo" data-v="peso" aria-pressed="${show === 'peso'}">Peso</button></div>` : '') + (show === 'peso' ? vPeso() : vPasti());
 }
 const TABS = { oggi: vOggi, allenamento: vAll, cibo: vCibo };
-const VIEWS = { workout: vWorkout, session: vSession, done: vDone, stats: vStats, import: vImport };
+const VIEWS = { workout: vWorkout, session: vSession, done: vDone, stats: vStats, import: vImport, plan: vPlan, wedit: vWEdit };
 function vNav(tabs) {
   const mo = D.settings.mod, meta = { oggi: ['home', 'Oggi'], allenamento: ['bar', 'Allenamento'], cibo: [mo.m ? 'fork' : 'trend', mo.p && mo.m ? 'Alimentazione' : mo.p ? 'Peso' : 'Pasti'] };
   if (wide()) { const st = !!ui.view && ui.view.t === 'stats', L = D.live.w;   // side column: every section with its name, trends and settings always at hand
@@ -1800,19 +1845,20 @@ function render() {
   else {
     applyTheme(D.settings.theme, D.settings.mode, D.settings.style);
     const tabs = enabledTabs(); if (!tabs.includes(ui.tab)) ui.tab = 'oggi';
-    if (ui.view && (!VIEWS[ui.view.t] || (ui.view.t === 'workout' && !D.live.w) || (ui.view.t === 'session' && !ui.view.draft) || (ui.view.t === 'done' && !ui.view.sum) || (ui.view.t === 'import' && !imp))) ui.view = null;
+    if (ui.view && (!VIEWS[ui.view.t] || (ui.view.t === 'workout' && !D.live.w) || (ui.view.t === 'session' && !ui.view.draft) || (ui.view.t === 'wedit' && !ui.view.draft) || (ui.view.t === 'done' && !ui.view.sum) || (ui.view.t === 'import' && !imp))) ui.view = null;
     if (ui.view && ui.view.t === 'workout') { const L = D.live.w; if (!(L.i >= 0 && L.i < L.ex.length)) L.i = 0; }
     if (ui.view) { const side = wide() && ui.view.t === 'stats'; main.innerHTML = VIEWS[ui.view.t](); if (side) nav.innerHTML = vNav(tabs); nav.hidden = !side; }
     else { main.innerHTML = TABS[ui.tab](); nav.innerHTML = vNav(tabs); nav.hidden = false; }
     main.dataset.v = ui.view ? ui.view.t : ui.tab;
   }
   if (goTop) { main.scrollTop = 0; goTop = false; main.classList.remove('fade'); void main.offsetWidth; main.classList.add('fade'); }
-  renderSheet();
+  renderSheet(); fitNotes();
   if (focusId) { const f = document.getElementById(focusId); if (f) f.focus(); focusId = null; }
   just = null;
   if (ui.view && ui.view.t === 'done' && !ui.view.ran) { ui.view.ran = true; countUp(); }
   wakeSync();
 }
+function fitNotes() { for (const t of document.querySelectorAll('textarea.tx')) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + t.offsetHeight - t.clientHeight) + 'px'; } }   // a note field is as tall as its text: no line stays hidden below its edge
 function renderSheet() {
   const el = $('#sheet'), s = ui.sheet;
   if (!s || !SHEETS[s.t]) { ui.sheet = null; el.className = ''; el.innerHTML = ''; sheetWasOpen = false; return; }
@@ -1823,7 +1869,9 @@ function renderSheet() {
 }
 
 /* ---------- actions ---------- */
-const NOTE_MAX = 400, REST_OPTS = [30, 45, 60, 90, 120, 150, 180, 240, 300];
+const NOTE_MAX = 2000, REST_OPTS = [30, 45, 60, 90, 120, 150, 180, 240, 300];
+const fromPlan = () => { ui.ret = ui.view && ui.view.t === 'plan' ? 'plan' : null; };       // remember that the person came from the planning screen
+const leavePlan = () => { ui.view = ui.ret === 'plan' ? { t: 'plan' } : null; ui.ret = null; };   // ...and bring them back there
 const sesDraft = s => s ? { name: s.name, ex: s.ex.map(e => ({ id: e.id, name: e.name, note: e.note || '', n: e.n, rmin: e.rmin, rmax: e.rmax, rest: e.rest > 0 ? e.rest : null, ref: e.ref || null })) } : { name: '', ex: [{ id: uid(), name: '', n: 3, rmin: 8, rmax: 10 }] };
 function cleanEx(e) {                                                    // one exercise as it is stored in a session
   const n = Math.min(12, Math.max(1, Math.round(num(e.n) || 3))), a = Math.max(1, Math.round(num(e.rmin) || num(e.rmax) || 10)), b = Math.max(a, Math.round(num(e.rmax) || a)), rest = Math.round(num(e.rest) || 0), ref = refSets(e.ref);
@@ -1842,6 +1890,21 @@ function finishWorkout() {
   }
   D.live.w = null; touch('live'); ui.tab = 'oggi'; ui.open = {}; goTop = true;
   if (sum) { sum.wk = weekSessions(weekStart(sum.d)); ui.view = { t: 'done', sum }; if (sum.recs) confetti(); } else { ui.view = null; toast('Allenamento annullato'); }
+}
+function vWEdit() {                                                      // a workout that is already closed: weights, repetitions, sets, exercises and day
+  const v = ui.view, f = v.draft, own = D.plan.sessions.find(x => x.id === v.sid), have = new Set(f.ex.map(e => keyOf(e.name)));
+  const names = Array.from(new Set((own ? own.ex : []).concat(...D.plan.sessions.map(x => x.ex)).map(e => e.name))).filter(n => !have.has(keyOf(n))).slice(0, 40);
+  const cell = (i, j, k, val, label) => `<input class="in" id="we-${i}-${j}-${k}" data-f="view.draft.ex.${i}.sets.${j}.${k}" data-num inputmode="${k ? 'numeric' : 'decimal'}" autocomplete="off" aria-label="${esc(label)}" value="${val == null ? '' : esc(String(val).replace('.', ','))}">`;
+  return `<header class="bar"><button class="rnd ink" data-a="back" aria-label="Indietro senza salvare">${ic('back', 22, 2.6)}</button><span class="bar-t">Modifica allenamento</span></header>
+    <h1>${esc(v.name)}</h1>
+    <div class="field"><label for="we-d">Giorno</label><input class="in" type="date" id="we-d" data-f="view.draft.d" value="${esc(f.d)}" max="${dayKey()}"></div>
+    <h2 class="sec">Esercizi</h2>
+    <div class="stack">${f.ex.map((e, i) => `<fieldset class="card soft"><legend class="vh">${esc(e.name)}</legend>
+      <div class="ex-head"><span class="ex-n" aria-hidden="true">${i + 1}</span><b class="grow">${esc(e.name)}</b><button class="rnd line sm" data-a="we-ex-del" data-i="${i}" aria-label="Togli ${esc(e.name)} da questo allenamento">${ic('trash', 18, 2)}</button></div>
+      ${e.sets.length ? `<div class="we"><span></span><span class="hd" aria-hidden="true">Peso, kg</span><span class="hd" aria-hidden="true">Ripetizioni</span><span></span>${e.sets.map((x, j) => `<span class="k" aria-hidden="true">${j + 1}</span>${cell(i, j, 0, x[0], 'Peso della serie ' + (j + 1) + ' di ' + e.name + ', in kg')}${cell(i, j, 1, x[1], 'Ripetizioni della serie ' + (j + 1) + ' di ' + e.name)}<button class="rnd line sm" data-a="we-set-del" data-i="${i}" data-j="${j}" aria-label="Elimina la serie ${j + 1} di ${esc(e.name)}">${ic('x', 18, 2.4)}</button>`).join('')}</div>` : `<p class="sub">Senza serie questo esercizio non viene salvato.</p>`}
+      <button class="btn text" data-a="we-set-add" data-i="${i}">Aggiungi una serie</button></fieldset>`).join('')}</div>
+    <div class="field"><label for="we-new">Aggiungi un esercizio</label><div class="mrow"><input class="in" id="we-new" data-f="view.add" list="we-names" value="${esc(v.add || '')}" placeholder="Nome dell'esercizio" maxlength="60" autocomplete="off"><button class="rnd ink" data-a="we-ex-add" aria-label="Aggiungi l'esercizio">${ic('plus')}</button></div><datalist id="we-names">${names.map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist></div>
+    <button class="btn ink" data-a="we-save">Salva le modifiche</button>`;
 }
 function vDone() {
   const m = ui.view.sum;
@@ -1869,7 +1932,8 @@ const A = {
   'stats-n'(d) { ui.view.n = +d.v; },
   'set-group'(d) { ui.sheet.g = ui.sheet.g === d.k ? null : d.k; },
   'set-order'(d) { const o = blockOrder(), i = o.indexOf(d.k), j = i + (+d.d); if (i < 0 || j < 0 || j >= o.length) return false; o[i] = o[j]; o[j] = d.k; D.settings.order = o; touch('settings'); },
-  back() { const v = ui.view; goTop = true; if (v && v.t === 'session' && v.imp != null && imp) { ui.view = { t: 'import' }; return; } if (v && v.t === 'import') imp = null; ui.view = null; },
+  back() { const v = ui.view; goTop = true; if (v && v.t === 'session' && v.imp != null && imp) { ui.view = { t: 'import' }; return; } if (v && v.t === 'import') imp = null; if (v && (v.t === 'session' || v.t === 'import')) leavePlan(); else { ui.view = null; ui.sort = null; } },
+  plan() { ui.view = { t: 'plan' }; ui.ret = null; ui.sort = null; goTop = true; },
   close() { ui.sheet = null; },
   yes() { const s = ui.sheet; ui.sheet = null; if (A[s.yes]) return A[s.yes](s.data); },
   no() { ui.sheet = ui.sheet.prev || null; },
@@ -1894,6 +1958,7 @@ const A = {
   'set-goal'(d) { D.settings.goal = +d.v; touch('settings'); },
   'set-step'(d) { D.settings.step = +d.v; touch('settings'); },
   'set-rest'(d) { D.settings.rest = +d.v || 0; touch('settings'); },
+  'set-norest'() { D.settings.norest = !D.settings.norest; if (D.settings.norest) restStop(); touch('settings'); },
   'set-done'() { const n = String(ui.sheet.name || '').trim(); if (n !== D.settings.name) { D.settings.name = n; touch('settings'); } ui.sheet = null; },
   backup() { ui.sheet = { t: 'backup', text: exportAll(), paste: '' }; },
   'bk-copy'() { const done = () => toast('Copiato'), sel = () => { const t = $('#bk-out'); if (t) { t.focus(); t.select(); } toast('Testo selezionato: copialo'); };
@@ -1921,7 +1986,7 @@ const A = {
   'on-erase'() { if (ui.sheet.busy) return false; ask('Eliminare la copia online? Sparisce dal servizio per tutti i dispositivi collegati. I dati su questo dispositivo restano.', 'Elimina', 'on-erase-do'); },
   'on-erase-do'() { ui.sheet = { t: 'online', step: 'on', key: '', inv: '' }; return onlineRun('on-erase', () => online.erase().then(() => { toast('Copia online eliminata'); return { step: 'home' }; })); },
 
-  'imp-open'() { ui.sheet = { t: 'imp', busy: false, err: '', paste: null }; },
+  'imp-open'() { fromPlan(); ui.sheet = { t: 'imp', busy: false, err: '', paste: null }; },
   'imp-paste'() { ui.sheet.paste = ''; focusId = 'imp-in'; },
   'imp-text'() { const t = String(ui.sheet.paste || ''); if (!t.trim()) { toast('Incolla prima le celle'); return false; } impRead(async () => textSource(t, 'Celle incollate')); return false; },
   'imp-sheet'(d, el) { const i = +el.value, back = imp.cur;                 // another sheet of the same file
@@ -1941,11 +2006,12 @@ const A = {
       const old = imp.rep ? D.plan.sessions.find(x => !taken.has(x.id) && keyOf(x.name) === keyOf(s.name)) : null;
       if (old) { old.name = s.name; old.ex = ex; taken.add(old.id); } else { const id = uid(); taken.add(id); D.plan.sessions.push({ id, name: s.name, ex }); } }
     const undo = () => { putDoc('plan', snap); touch('plan'); impUndo = null; };
-    touch('plan'); impUndo = { u: D.plan.u, n: pick.length, undo }; imp = null; ui.view = null; ui.tab = 'allenamento'; goTop = true;
+    touch('plan'); impUndo = { u: D.plan.u, n: pick.length, undo }; imp = null; leavePlan(); ui.tab = 'allenamento'; goTop = true;
     toast(pick.length === 1 ? 'Sessione importata' : pick.length + ' sessioni importate'); },
   'imp-undo'() { const x = impUndo; impUndo = null; if (!x || x.u !== D.plan.u) return; x.undo(); toast('Importazione annullata'); },
-  'ses-new'() { ui.view = { t: 'session', id: null, draft: sesDraft(null) }; goTop = true; focusId = 'ses-name'; },
-  'ses-edit'(d) { const s = D.plan.sessions.find(x => x.id === d.id); if (!s) return false; ui.view = { t: 'session', id: s.id, draft: sesDraft(s) }; goTop = true; },
+  'ses-new'() { fromPlan(); ui.view = { t: 'session', id: null, draft: sesDraft(null) }; goTop = true; focusId = 'ses-name'; },
+  'ses-edit'(d) { const s = D.plan.sessions.find(x => x.id === d.id); if (!s) return false; fromPlan(); ui.view = { t: 'session', id: s.id, draft: sesDraft(s) }; goTop = true; },
+  'ex-n'(d) { const e = ui.view.draft.ex[+d.i]; if (!e) return false; e.n = Math.min(12, Math.max(1, Math.round(num(e.n) || 1) + (+d.d))); },
   'ex-add'() { const ex = ui.view.draft.ex; ex.push({ id: uid(), name: '', n: 3, rmin: 8, rmax: 10 }); focusId = 'ex-name-' + (ex.length - 1); },
   'ex-del'(d) { ui.view.draft.ex.splice(+d.i, 1); },
   'ex-move'(d) { const ex = ui.view.draft.ex, i = +d.i, j = i + (+d.d); if (j < 0 || j >= ex.length) return false; const t = ex[i]; ex[i] = ex[j]; ex[j] = t; },
@@ -1955,8 +2021,8 @@ const A = {
     if (v.imp != null) { if (imp && imp.sessions[v.imp]) imp.sessions[v.imp] = { on: true, name: name.slice(0, 40), ex }; ui.view = imp ? { t: 'import' } : null; goTop = true; return; }   // edited inside the import preview: nothing is saved yet
     const cur = v.id && D.plan.sessions.find(x => x.id === v.id);
     if (cur) { cur.name = name; cur.ex = ex; } else D.plan.sessions.push({ id: uid(), name, ex });
-    touch('plan'); ui.view = null; if (D.settings.mod.w) ui.tab = 'allenamento'; goTop = true; toast('Sessione salvata'); },
-  'ses-del'() { const id = ui.view.id; withUndo(['plan'], () => { D.plan.sessions = D.plan.sessions.filter(s => s.id !== id); touch('plan'); }, 'Sessione eliminata'); ui.view = null; goTop = true; },
+    touch('plan'); leavePlan(); if (D.settings.mod.w) ui.tab = 'allenamento'; goTop = true; toast('Sessione salvata'); },
+  'ses-del'() { const id = ui.view.id; withUndo(['plan'], () => { D.plan.sessions = D.plan.sessions.filter(s => s.id !== id); touch('plan'); }, 'Sessione eliminata'); leavePlan(); goTop = true; },
   'ses-start'(d) { if (D.live.w) { ui.view = { t: 'workout', edit: null, more: false }; goTop = true; toast('Hai già un allenamento in corso'); return; } startSession(d.id); },
   resume() { ui.view = { t: 'workout', edit: null, more: false }; goTop = true; },
 
@@ -1977,16 +2043,44 @@ const A = {
   'w-edit'(d) { const e = curEx(), j = +d.i; if (!e.sets[j]) return false; ui.view.edit = j; e.kg = e.sets[j][0]; e.reps = e.sets[j][1]; },
   'w-edit-cancel'() { ui.view.edit = null; presetNext(curEx()); },
   'w-set-del'() { const j = ui.view.edit; ui.view.edit = null; withUndo(['live'], () => { const e = curEx(); e.sets.splice(j, 1); presetNext(e); touch('live'); }, 'Serie eliminata'); },
+  'w-less'() { const e = curEx(); if (!e || (e.n || 1) <= Math.max(e.sets.length, 1)) return false;   // one planned set fewer, for this workout only: the session keeps its number
+    withUndo(['live'], () => { const x = curEx(); x.n = (x.n || 1) - 1; touch('live'); }, 'Una serie in meno, solo stavolta'); Object.assign(ui.view, { edit: null, more: false }); },
   'w-addex'() { ui.sheet = { t: 'addex', draft: { name: '', n: 3, rmin: 8, rmax: 10 } }; focusId = 'ax-name'; },
-  'w-addex-save'() { const f = ui.sheet.draft, name = String(f.name || '').trim(), L = D.live.w; if (!name) { toast('Scrivi il nome dell\'esercizio'); return false; }
-    const n = Math.min(12, Math.max(1, Math.round(num(f.n) || 3))), a = Math.round(num(f.rmin) || num(f.rmax) || 10), b = Math.max(a, Math.round(num(f.rmax) || a));
-    L.ex.push({ id: uid(), name, note: '', n, rmin: a, rmax: b, sets: [], last: null, tip: null, bs: 0, kg: 0, reps: a }); L.i = L.ex.length - 1; touch('live'); Object.assign(ui.view, { edit: null, more: false }); ui.sheet = null; goTop = true; },
+  'w-addex-save'() { const f = ui.sheet.draft, name = String(f.name || '').trim().slice(0, 60), L = D.live.w, k = keyOf(name); if (!k) { toast('Scrivi il nome dell\'esercizio'); return false; }
+    if (L.ex.some(x => keyOf(x.name) === k)) { toast('Questo esercizio c\'è già in questo allenamento'); return false; }
+    const n = Math.min(12, Math.max(1, Math.round(num(f.n) || 3))), a = Math.round(num(f.rmin) || num(f.rmax) || 10), b = Math.max(a, Math.round(num(f.rmax) || a)), known = knownEx(k, L.sid);   // the same name as an exercise already known keeps its history together
+    L.ex.push(liveEx({ id: known && !L.ex.some(x => x.id === known.id) ? known.id : uid(), name: known ? known.name : name, note: known ? known.note : '', rest: known ? known.rest : 0, ref: known ? known.ref : null, n, rmin: a, rmax: b }));
+    L.i = L.ex.length - 1; touch('live'); Object.assign(ui.view, { edit: null, more: false }); ui.sheet = null; goTop = true; },
+  'w-swap'() { ui.sheet = { t: 'swap' }; },
+  'w-swap-do'(d) { const L = D.live.w, cur = curEx(); let e = null; for (const x of D.plan.sessions) e = e || x.ex.find(y => y.id === d.id);   // another exercise in place of this one, for this workout only: the sessions are not touched
+    if (!L || !cur || !e || cur.sets.length || L.ex.some(x => x.id === e.id)) return false;
+    withUndo(['live'], () => { D.live.w.ex[D.live.w.i] = liveEx(e); touch('live'); }, 'Esercizio sostituito, solo stavolta'); Object.assign(ui.view, { edit: null, more: false, note: null }); ui.sheet = null; goTop = true; },
   'w-end'() { const L = D.live.w, left = L.ex.filter(e => e.sets.length < (e.n || 1)).length, any = L.ex.some(e => e.sets.length);
     if (!any) return ask('Non hai registrato nessuna serie. Annullare l\'allenamento?', 'Annulla allenamento', 'w-end-do');
     if (left) return ask(left === 1 ? 'Ti manca ancora un esercizio. Chiudere comunque?' : 'Ti mancano ancora ' + left + ' esercizi. Chiudere comunque?', 'Chiudi e salva', 'w-end-do');
     finishWorkout(); },
   'w-end-do'() { finishWorkout(); },
   'w-detail'(d) { ui.sheet = { t: 'detail', id: d.id }; },
+  'wd-edit'(d) { const w = allWorkouts().find(x => x.id === d.id); if (!w) return false; ui.sheet = null; goTop = true;
+    ui.view = { t: 'wedit', id: w.id, sid: w.sid, name: w.name, add: '', draft: { d: w.d, ex: w.ex.map(e => ({ id: e.id, name: e.name, sets: (e.sets || []).map(x => [x[0], x[1]]) })) } }; },
+  'we-set-add'(d) { const e = ui.view.draft.ex[+d.i]; if (!e || e.sets.length >= 20) return false; const p = e.sets[e.sets.length - 1]; e.sets.push(p ? [p[0], p[1]] : [0, 10]); focusId = 'we-' + d.i + '-' + (e.sets.length - 1) + '-0'; },
+  'we-set-del'(d) { const e = ui.view.draft.ex[+d.i]; if (!e) return false; e.sets.splice(+d.j, 1); },
+  'we-ex-del'(d) { ui.view.draft.ex.splice(+d.i, 1); },
+  'we-ex-add'() { const v = ui.view, name = String(v.add || '').trim().slice(0, 60), k = keyOf(name); if (!k) { toast('Scrivi il nome dell\'esercizio'); return false; }
+    if (v.draft.ex.some(e => keyOf(e.name) === k)) { toast('Questo esercizio c\'è già'); return false; }
+    const hit = knownEx(k, v.sid), last = hit && lastSets(hit.id);   // the same name as an exercise already known keeps its history together
+    v.draft.ex.push({ id: hit ? hit.id : uid(), name: hit ? hit.name : name, sets: [last ? [last.sets[0][0], last.sets[0][1]] : [0, (hit && hit.rmin) || 10]] }); v.add = ''; focusId = 'we-' + (v.draft.ex.length - 1) + '-0-0'; },
+  'we-save'() { const v = ui.view, f = v.draft, w = allWorkouts().find(x => x.id === v.id);
+    if (!w) { ui.view = null; toast('Questo allenamento non c\'è più'); return; }
+    if (!isDay(f.d) || f.d > dayKey()) { toast('Controlla il giorno'); return false; }
+    const ex = [];
+    for (const e of f.ex) { const sets = [];
+      for (const x of e.sets) { const kg = num(x[0]) || 0, reps = Math.round(num(x[1]) || 0); if (reps < 1 || reps > 999 || kg < 0 || kg > 2000) { toast('Controlla peso e ripetizioni: ' + e.name); return false; } sets.push([Math.round(kg * 100) / 100, reps]); }
+      if (sets.length) ex.push({ id: e.id, name: e.name, sets }); }
+    if (!ex.length) { toast('Lascia almeno una serie, oppure elimina l\'allenamento'); return false; }
+    const from = w.d.slice(0, 7), to = f.d.slice(0, 7); month(f.d);
+    withUndo(from === to ? ['m-' + from] : ['m-' + from, 'm-' + to], () => { D.months[from].workouts = D.months[from].workouts.filter(x => x.id !== w.id); month(f.d).workouts.push(Object.assign({}, w, { d: f.d, ex })); touch('m-' + from); if (to !== from) touch('m-' + to); }, 'Allenamento aggiornato');
+    ui.view = null; goTop = true; },
   'w-del'(d) { const ms = Object.keys(D.months).filter(m => (D.months[m].workouts || []).some(w => w.id === d.id)); withUndo(ms.map(m => 'm-' + m), () => { for (const m of ms) { D.months[m].workouts = D.months[m].workouts.filter(w => w.id !== d.id); touch('m-' + m); } }, 'Allenamento eliminato'); ui.sheet = null; },
 
   'wt-open'(d) { const day = isDay(d.day) ? d.day : curDay(), v = weightOn(day), list = allWeights(), last = list[list.length - 1];
@@ -2054,6 +2148,7 @@ function act(name, data, el) { const f = A[name]; if (!f) return; if (f(data || 
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) act(b.dataset.a, b.dataset, b); });
 document.addEventListener('input', e => {
   const el = e.target, ds = el.dataset || {};
+  if (el.tagName === 'TEXTAREA') fitNotes();
   if (ds.w) { const ex = curEx(); if (ex) { ex[ds.w] = num(el.value); updCur(); } return; }
   if (!ds.f) return;
   const keys = ds.f.split('.'); let o = ui;
@@ -2074,7 +2169,7 @@ document.addEventListener('focusout', () => { if (stale) setTimeout(() => { if (
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && ui.sheet) { act(ui.sheet.t === 'confirm' ? 'no' : 'close'); return; }
   if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'file') {
-    const map = { 'gate-code': 'gate-go', 'ob-name': 'ob-next', 'wt-val': 'wt-save', 'w-kg': 'w-save', 'w-reps': 'w-save', 'meal-name': 'meal-save', 'extra-n': 'extra-save', 'tg-k': 'targets-save', 'tg-p': 'targets-save', 'set-name': 'set-done', 'on-key': 'on-join', 'on-inv': 'on-invite' };
+    const map = { 'gate-code': 'gate-go', 'ob-name': 'ob-next', 'wt-val': 'wt-save', 'w-kg': 'w-save', 'w-reps': 'w-save', 'meal-name': 'meal-save', 'extra-n': 'extra-save', 'tg-k': 'targets-save', 'tg-p': 'targets-save', 'set-name': 'set-done', 'on-key': 'on-join', 'on-inv': 'on-invite', 'we-new': 'we-ex-add' };
     if (map[e.target.id]) { e.preventDefault(); act(map[e.target.id]); }
   }
 });
