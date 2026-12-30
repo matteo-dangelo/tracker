@@ -6,8 +6,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://firestore.googleapis.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
-<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/manubrio.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/manubrio-iphone-180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tracker">
@@ -616,7 +616,7 @@ label.btn.wait{opacity:.5;pointer-events:none}
 <body>
 <div class="app">
   <main class="main" id="main">
-    <svg width="72" height="72" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" style="fill:var(--bar)"/><rect x="19" y="56" width="17" height="26" rx="8.5" style="fill:var(--c1)"/><rect x="41.5" y="40" width="17" height="42" rx="8.5" style="fill:var(--c2)"/><rect x="64" y="24" width="17" height="58" rx="8.5" style="fill:var(--c3)"/></svg>
+    <svg width="72" height="72" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" style="fill:var(--c3)"/><g transform="rotate(-45 50 50)" fill="#141414"><rect x="14" y="46" width="72" height="8" rx="4"/><rect x="30" y="29" width="10" height="42" rx="4.5"/><rect x="60" y="29" width="10" height="42" rx="4.5"/><rect x="18.5" y="36" width="8.5" height="28" rx="4"/><rect x="73" y="36" width="8.5" height="28" rx="4"/></g></svg>
     <h1>Un attimo</h1>
     <p class="hint">Sto aprendo Tracker.</p>
   </main>
@@ -997,7 +997,7 @@ function installCard() {
   const how = installEvt ? '' : ios ? ' In Safari tocca il tasto Condividi, poi «Aggiungi alla schermata Home».' : ' Apri il menu del browser e scegli «Aggiungi a schermata Home» o «Installa app».';
   return `<section class="card c3"><div class="tile-h"><h2 class="big t24">Metti Tracker tra le app</h2><button class="rnd ink sm" data-a="inst-x" aria-label="Non mostrare più">${ic('x', 18)}</button></div><p class="sub">Si apre a tutto schermo e funziona anche senza rete.${how}</p>${installEvt ? `<button class="btn ink" data-a="inst">Installa</button>` : ''}</section>`;
 }
-const BUILD = 'a46dc7bda9';   // filled in when the installable version is built; left as it is inside Claude
+const BUILD = 'bb2e82e768';   // filled in when the installable version is built; left as it is inside Claude
 const GATE = '{"s":"2b66HkjpPkyAo2Y30FnqqA==","h":"omAXdatIPznAzrVdlH44H1P5UzcklP8k7QtK3SFnwk0","n":600000}';     // filled in when the installable version is built, with a salt and a slow fingerprint of the invitation code, never the code itself; left as it is inside Claude
 const gate = {                // the app is for the people who were given the code: a device that has never been used asks for it once, before anything else
   needed() { if (GATE.charAt(0) === '%' || !GATE || D.settings.done) return false; try { return !localStorage.getItem('tracker:ok'); } catch (e) { return false; } },
@@ -1404,7 +1404,7 @@ function pastW(day) {
 }
 const moveBtns = (k, i, n, name) => `<button class="rnd line sm" data-a="move" data-k="${k}" data-i="${i}" data-d="-1" aria-label="Sposta ${esc(name)} più in alto" ${i ? '' : 'disabled'}>${ic('up', 18)}</button><button class="rnd line sm" data-a="move" data-k="${k}" data-i="${i}" data-d="1" aria-label="Sposta ${esc(name)} più in basso" ${i < n - 1 ? '' : 'disabled'}>${ic('down', 18)}</button>`;
 const sortBtn = (k, n) => n > 1 ? `<button class="lnk" data-a="sort" data-k="${k}">${ui.sort === k ? 'Fine' : 'Ordina'}</button>` : '';
-const logo = z => `<svg width="${z}" height="${z}" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" style="fill:var(--bar)"/><rect x="19" y="56" width="17" height="26" rx="8.5" style="fill:var(--c1)"/><rect x="41.5" y="40" width="17" height="42" rx="8.5" style="fill:var(--c2)"/><rect x="64" y="24" width="17" height="58" rx="8.5" style="fill:var(--c3)"/></svg>`;
+const logo = z => `<svg width="${z}" height="${z}" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" style="fill:var(--c3)"/><g transform="rotate(-45 50 50)" fill="#141414"><rect x="14" y="46" width="72" height="8" rx="4"/><rect x="30" y="29" width="10" height="42" rx="4.5"/><rect x="60" y="29" width="10" height="42" rx="4.5"/><rect x="18.5" y="36" width="8.5" height="28" rx="4"/><rect x="73" y="36" width="8.5" height="28" rx="4"/></g></svg>`;
 const doneRow = (k, title, sub) => `<button class="done-row" data-a="open-block" data-k="${k}"><span class="tick">${ic('check', 16, 3.4)}</span><span class="grow"><b>${title}</b><small>${sub}</small></span>${ic('down', 18)}</button>`;
 function recapCard() {
   const s = D.settings, ws = weekStart(dayKey()), prev = addDays(ws, -7), rows = [];
